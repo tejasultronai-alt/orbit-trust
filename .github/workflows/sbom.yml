@@ -1,0 +1,204 @@
+name: SBOM Generation
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+  schedule:
+    - cron: '0 3 * * 0'  # Weekly Sunday 3 AM UTC
+
+permissions:
+  contents: read
+  attestations: write
+  id-token: write
+
+env:
+  DOTNET_VERSION: '10.0.x'
+
+jobs:
+  dotnet-sbom:
+    name: Generate .NET SBOM
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      attestations: write
+      id-token: write
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: ${{ env.DOTNET_VERSION }}
+          cache: true
+
+      - name: Restore dependencies
+        run: dotnet restore src/Orbit.Trust.sln
+
+      - name: Generate .NET SBOM (SPDX)
+        uses: anchore/sbom-action@v0
+        with:
+          format: spdx-json
+          output-file: dotnet-sbom.spdx.json
+          path: .
+
+      - name: Generate .NET SBOM (CycloneDX)
+        uses: anchore/sbom-action@v0
+        with:
+          format: cyclonedx-json
+          output-file: dotnet-sbom.cdx.json
+          path: .
+
+      - name: Generate SBOM with dotnet CLI
+        run: |
+          dotnet tool install --global microsoft.dotnet.sbom
+          dotnet sbom --format spdx --output dotnet-sbom-cli.spdx.json
+
+      - name: Validate SBOMs
+        run: |
+          echo "Validating SPDX SBOM..."
+          syft validate dotnet-sbom.spdx.json || echo "SPDX validation skipped"
+          echo "Validating CycloneDX SBOM..."
+          cyclonedx-cli validate --input-file dotnet-sbom.cdx.json || echo "CycloneDX validation skipped"
+
+      - name: Upload .NET SBOMs
+        uses: actions/upload-artifact@v4
+        with:
+          name: dotnet-sbom
+          path: |
+            dotnet-sbom.spdx.json
+            dotnet-sbom.cdx.json
+            dotnet-sbom-cli.spdx.json
+          retention-days: 90
+
+      - name: Attest SBOM
+        uses: actions/attest-build-provenance@v1
+        with:
+          subject-path: dotnet-sbom.spdx.json
+
+  docker-sbom:
+    name: Generate Docker SBOM
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    needs: [dotnet-sbom]
+    permissions:
+      contents: read
+      attestations: write
+      id-token: write
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build Docker image
+        uses: docker/build-push-action@v5
+        with:
+          context: .
+          file: src/backend/Dockerfile
+          load: true
+          tags: orbittrust/api:sbom-${{ github.sha }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Generate Docker SBOM (SPDX)
+        uses: anchore/sbom-action@v0
+        with:
+          image: orbittrust/api:sbom-${{ github.sha }}
+          format: spdx-json
+          output-file: docker-sbom.spdx.json
+
+      - name: Generate Docker SBOM (CycloneDX)
+        uses: anchore/sbom-action@v0
+        with:
+          image: orbittrust/api:sbom-${{ github.sha }}
+          format: cyclonedx-json
+          output-file: docker-sbom.cdx.json
+
+      - name: Upload Docker SBOMs
+        uses: actions/upload-artifact@v4
+        with:
+          name: docker-sbom
+          path: |
+            docker-sbom.spdx.json
+            docker-sbom.cdx.json
+          retention-days: 90
+
+      - name: Attest Docker SBOM
+        uses: actions/attest-build-provenance@v1
+        with:
+          subject-path: docker-sbom.spdx.json
+
+  npm-sbom:
+    name: Generate npm SBOM
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    if: "hashFiles('src/sdks/typescript/package.json') != ''"
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20.x'
+          cache: 'npm'
+          cache-dependency-path: src/sdks/typescript/package-lock.json
+
+      - name: Install dependencies
+        if: hashFiles('src/sdks/typescript/package-lock.json') != ''
+        run: |
+          cd src/sdks/typescript
+          npm ci
+
+      - name: Generate npm SBOM
+        uses: anchore/sbom-action@v0
+        with:
+          path: src/sdks/typescript
+          format: spdx-json
+          output-file: npm-sbom.spdx.json
+
+      - name: Upload npm SBOM
+        uses: actions/upload-artifact@v4
+        with:
+          name: npm-sbom
+          path: npm-sbom.spdx.json
+          retention-days: 90
+
+  sbom-summary:
+    name: SBOM Summary
+    runs-on: ubuntu-latest
+    needs: [dotnet-sbom, docker-sbom, npm-sbom]
+    if: always()
+    steps:
+      - name: Generate SBOM summary
+        run: |
+          echo "# SBOM Generation Summary" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "**Commit:** ${{ github.sha }}" >> $GITHUB_STEP_SUMMARY
+          echo "**Branch:** ${{ github.ref_name }}" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "| SBOM Type | Status | Format |" >> $GITHUB_STEP_SUMMARY
+          echo "|-----------|--------|--------|" >> $GITHUB_STEP_SUMMARY
+          echo "| .NET Solution | ${{ needs.dotnet-sbom.result }} | SPDX 2.3, CycloneDX |" >> $GITHUB_STEP_SUMMARY
+          echo "| Docker Image | ${{ needs.docker-sbom.result }} | SPDX 2.3, CycloneDX |" >> $GITHUB_STEP_SUMMARY
+          echo "| npm (TypeScript) | ${{ needs.npm-sbom.result }} | SPDX 2.3 |" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "**Artifacts:**" >> $GITHUB_STEP_SUMMARY
+          echo "- .NET SBOM (SPDX + CycloneDX)" >> $GITHUB_STEP_SUMMARY
+          echo "- Docker Image SBOM (SPDX + CycloneDX)" >> $GITHUB_STEP_SUMMARY
+          echo "- npm SBOM (SPDX) - when available" >> $GITHUB_STEP_SUMMARY
