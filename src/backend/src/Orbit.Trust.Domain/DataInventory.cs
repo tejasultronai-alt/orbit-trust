@@ -17,6 +17,12 @@ public class DataInventory
     public Guid Id { get; set; }
 
     /// <summary>
+    /// Foreign key to Organization.
+    /// </summary>
+    [Required]
+    public Guid OrganizationId { get; set; }
+
+    /// <summary>
     /// Foreign key to Product.
     /// </summary>
     public Guid? ProductId { get; set; }
@@ -71,6 +77,12 @@ public class DataInventory
     /// UTC when the data inventory entry was last updated.
     /// </summary>
     public DateTime? UpdatedAt { get; set; }
+
+    /// <summary>
+    /// The organization this data inventory entry belongs to.
+    /// </summary>
+    [ForeignKey("OrganizationId")]
+    public virtual Organization? Organization { get; set; }
 
     /// <summary>
     /// The product this data inventory entry belongs to.

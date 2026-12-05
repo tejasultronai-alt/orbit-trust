@@ -6,8 +6,9 @@ namespace Orbit.Trust.Domain;
 
 /// <summary>
 /// DataProcessingAgreement — DPA registry for ORBIT TRUST.
-/// Documents data processing relationships between ORBIT as Data Fiduciary/Processor
-/// and customer organizations where ORBIT processes personal data under customer instructions.
+/// Documents data processing relationships where the organization acts as Data Fiduciary/Processor
+/// and customer organizations where the organization processes personal data under customer instructions.
+/// Scoped to an organization.
 /// </summary>
 public class DataProcessingAgreement
 {
@@ -16,6 +17,12 @@ public class DataProcessingAgreement
     /// </summary>
     [Key]
     public Guid Id { get; set; }
+
+    /// <summary>
+    /// Foreign key to Organization.
+    /// </summary>
+    [Required]
+    public Guid OrganizationId { get; set; }
 
     /// <summary>
     /// Unique agreement reference code.
@@ -35,7 +42,7 @@ public class DataProcessingAgreement
     public Guid? ProductId { get; set; }
 
     /// <summary>
-    /// Role of ORBIT in this processing: 'data_fiduciary' or 'data_processor'.
+    /// Role of the organization in this processing: 'data_fiduciary' or 'data_processor'.
     /// </summary>
     [Required]
     [MaxLength(30)]
@@ -49,7 +56,7 @@ public class DataProcessingAgreement
     public string CustomerRole { get; set; } = "data_fiduciary";
 
     /// <summary>
-    /// Processing instructions from customer to ORBIT.
+    /// Processing instructions from customer to the organization.
     /// </summary>
     [Column(TypeName = "text")]
     public string? ProcessingInstructions { get; set; }
@@ -120,6 +127,12 @@ public class DataProcessingAgreement
     /// Foreign key to Tenant.
     /// </summary>
     public Guid? TenantId { get; set; }
+
+    /// <summary>
+    /// Navigation: The organization.
+    /// </summary>
+    [ForeignKey("OrganizationId")]
+    public virtual Organization? Organization { get; set; }
 
     /// <summary>
     /// Foreign key to the product that this DPA applies to.

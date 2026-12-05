@@ -5,7 +5,7 @@ namespace Orbit.Trust.Infrastructure;
 
 /// <summary>
 /// OrbitTrustDbContext — Entity Framework Core database context for Orbit Trust.
-/// All mutable entities have tenantId and productCode scoping. Audit events are append-only.
+/// All mutable entities have organizationId and tenantId scoping. Audit events are append-only.
 /// </summary>
 public class OrbitTrustDbContext : DbContext
 {
@@ -33,6 +33,12 @@ public class OrbitTrustDbContext : DbContext
 
     public virtual DbSet<Organization> Organization { get; set; }
 
+    public virtual DbSet<OrganizationMembership> OrganizationMembership { get; set; }
+
+    public virtual DbSet<OrganizationInvitation> OrganizationInvitation { get; set; }
+
+    public virtual DbSet<OrganizationSettings> OrganizationSettings { get; set; }
+
     public virtual DbSet<ServiceClient> ServiceClient { get; set; }
 
     public virtual DbSet<ConsentPurpose> ConsentPurpose { get; set; }
@@ -59,9 +65,13 @@ public class OrbitTrustDbContext : DbContext
 
     public virtual DbSet<UserIdentity> UserIdentity { get; set; }
 
+    public virtual DbSet<UserRole> UserRole { get; set; }
+
     public virtual DbSet<ApiClientCredential> ApiClientCredential { get; set; }
 
     public virtual DbSet<SecurityIncident> SecurityIncident { get; set; }
+
+    public virtual DbSet<GrievanceCase> GrievanceCase { get; set; }
 
     #endregion
 
@@ -107,7 +117,7 @@ public class OrbitTrustDbContext : DbContext
         // Global query filters for soft deletion / active status
         modelBuilder.Entity<ProductRegistry>().HasQueryFilter(p => p.IsActive);
         modelBuilder.Entity<Tenant>().HasQueryFilter(t => t.IsActive);
-        modelBuilder.Entity<Organization>().HasQueryFilter(o => o.IsActive);
+        modelBuilder.Entity<Organization>().HasQueryFilter(o => o.Status == "active");
         modelBuilder.Entity<ConsentRecord>().HasQueryFilter(c => c.IsActive);
         modelBuilder.Entity<PrivacyRequest>().HasQueryFilter(p => p.Status != "CANCELLED" && p.Status != "REJECTED");
         modelBuilder.Entity<ProcessingActivity>().HasQueryFilter(pa => pa.Status == "active");
@@ -116,10 +126,14 @@ public class OrbitTrustDbContext : DbContext
         modelBuilder.Entity<DataProcessingAgreement>().HasQueryFilter(dpa => dpa.Status == "ACTIVE");
         modelBuilder.Entity<SubprocessorRegistry>().HasQueryFilter(sr => sr.Status == "ACTIVE");
         modelBuilder.Entity<ComplianceEvidence>().HasQueryFilter(ce => true); // No soft delete
+        modelBuilder.Entity<DataProcessor>().HasQueryFilter(dp => dp.IsActive);
+        modelBuilder.Entity<ConsentNotice>().HasQueryFilter(cn => cn.IsCurrent);
+        modelBuilder.Entity<Role>().HasQueryFilter(r => r.IsActive);
+        modelBuilder.Entity<Permission>().HasQueryFilter(p => p.IsActive);
 
         // Composite unique constraints — Core
         modelBuilder.Entity<ConsentRecord>()
-            .HasIndex(c => new { c.UserId, c.NoticeId, c.ProductCode, c.TenantId })
+            .HasIndex(c => new { c.UserId, c.NoticeId, c.ProductCode, c.TenantId, c.OrganizationId })
             .IsUnique()
             .HasFilter("IsActive = 1");
 
@@ -127,28 +141,30 @@ public class OrbitTrustDbContext : DbContext
             .HasIndex(ce => new { ce.ConsentRecordId, ce.EventType, ce.RecordedAt });
 
         modelBuilder.Entity<PrivacyRequest>()
-            .HasIndex(pr => new { pr.RequestId, pr.ProductCode, pr.TenantId })
+            .HasIndex(pr => new { pr.RequestId, pr.ProductCode, pr.TenantId, pr.OrganizationId })
             .IsUnique();
 
         modelBuilder.Entity<PrivacyRequest>()
-            .HasIndex(pr => new { pr.UserId, pr.ProductCode, pr.TenantId, pr.RequestType });
+            .HasIndex(pr => new { pr.UserId, pr.ProductCode, pr.TenantId, pr.OrganizationId, pr.RequestType });
 
         modelBuilder.Entity<DataInventory>()
-            .HasIndex(di => new { di.ProductId, di.TenantId, di.DataCategory, di.ProcessingPurpose });
+            .HasIndex(di => new { di.ProductId, di.TenantId, di.DataCategory, di.ProcessingPurpose, di.OrganizationId });
 
         modelBuilder.Entity<RetentionPolicy>()
-            .HasIndex(rp => new { rp.ProductId, rp.TenantId, rp.DataCategory })
+            .HasIndex(rp => new { rp.ProductId, rp.TenantId, rp.DataCategory, rp.OrganizationId })
             .IsUnique();
 
         modelBuilder.Entity<ConsentNotice>()
-            .HasIndex(cn => new { cn.ProductCode, cn.Version, cn.TenantId })
+            .HasIndex(cn => new { cn.ProductCode, cn.Version, cn.TenantId, cn.OrganizationId })
             .IsUnique();
 
         modelBuilder.Entity<ServiceClient>()
-            .HasIndex(sc => new { sc.ClientId, sc.ProductCode });
+            .HasIndex(sc => new { sc.ClientId, sc.OrganizationId })
+            .IsUnique();
 
         modelBuilder.Entity<ApiClientCredential>()
-            .HasIndex(ac => new { ac.ClientId, ac.ProductCode });
+            .HasIndex(ac => new { ac.ClientId, ac.OrganizationId })
+            .IsUnique();
 
         // Global unique index on request reference codes
         modelBuilder.Entity<PrivacyRequest>()
@@ -161,11 +177,11 @@ public class OrbitTrustDbContext : DbContext
             .IsUnique();
 
         modelBuilder.Entity<PrivacyNoticeRegistry>()
-            .HasIndex(pn => new { pn.ProductId, pn.Version, pn.Language, pn.TenantId })
+            .HasIndex(pn => new { pn.ProductId, pn.Version, pn.Language, pn.TenantId, pn.OrganizationId })
             .IsUnique();
 
         modelBuilder.Entity<ConsentLedger>()
-            .HasIndex(cl => new { cl.ProductId, cl.DataPrincipalId, cl.ProcessingActivityId, cl.EventTimestamp });
+            .HasIndex(cl => new { cl.ProductId, cl.DataPrincipalId, cl.ProcessingActivityId, cl.EventTimestamp, cl.OrganizationId });
 
         modelBuilder.Entity<ConsentLedger>()
             .HasIndex(cl => cl.EntryId)
@@ -176,10 +192,10 @@ public class OrbitTrustDbContext : DbContext
             .IsUnique();
 
         modelBuilder.Entity<DataPrincipalRequest>()
-            .HasIndex(dpr => new { dpr.DataPrincipalId, dpr.ProductId, dpr.RequestType });
+            .HasIndex(dpr => new { dpr.DataPrincipalId, dpr.ProductId, dpr.RequestType, dpr.OrganizationId });
 
         modelBuilder.Entity<BusinessCustomer>()
-            .HasIndex(bc => new { bc.LegalName, bc.Country })
+            .HasIndex(bc => new { bc.LegalName, bc.Country, bc.OrganizationId })
             .IsUnique();
 
         modelBuilder.Entity<DataProcessingAgreement>()
@@ -187,10 +203,10 @@ public class OrbitTrustDbContext : DbContext
             .IsUnique();
 
         modelBuilder.Entity<DataProcessingAgreement>()
-            .HasIndex(dpa => new { dpa.CustomerId, dpa.ProductId });
+            .HasIndex(dpa => new { dpa.CustomerId, dpa.ProductId, dpa.OrganizationId });
 
         modelBuilder.Entity<SubprocessorRegistry>()
-            .HasIndex(sr => new { sr.DataProcessingAgreementId, sr.SubprocessorOrganizationId })
+            .HasIndex(sr => new { sr.DataProcessingAgreementId, sr.SubprocessorOrganizationId, sr.OrganizationId })
             .IsUnique();
 
         modelBuilder.Entity<PersonalDataBreach>()
@@ -205,35 +221,62 @@ public class OrbitTrustDbContext : DbContext
             .IsUnique();
 
         modelBuilder.Entity<GovernmentRequest>()
-            .HasIndex(gr => new { gr.ProductId, gr.Status });
+            .HasIndex(gr => new { gr.ProductId, gr.Status, gr.OrganizationId });
 
         modelBuilder.Entity<EvidenceExport>()
             .HasIndex(ee => ee.ExportId)
             .IsUnique();
 
         modelBuilder.Entity<EvidenceExport>()
-            .HasIndex(ee => new { ee.GovernmentRequestId, ee.ComplianceEvidenceId });
+            .HasIndex(ee => new { ee.GovernmentRequestId, ee.ComplianceEvidenceId, ee.OrganizationId });
 
         modelBuilder.Entity<LegalRequirement>()
-            .HasIndex(lr => new { lr.ActNumber, lr.RuleSection, lr.EffectiveDate, lr.ProductId });
+            .HasIndex(lr => new { lr.ActNumber, lr.RuleSection, lr.EffectiveDate, lr.ProductId, lr.OrganizationId });
 
         modelBuilder.Entity<ComplianceEvidence>()
             .HasIndex(ce => ce.EvidenceId)
             .IsUnique();
 
         modelBuilder.Entity<ComplianceEvidence>()
-            .HasIndex(ce => new { ce.ProductId, ce.TenantId, ce.Status });
+            .HasIndex(ce => new { ce.ProductId, ce.TenantId, ce.Status, ce.OrganizationId });
 
         modelBuilder.Entity<AdminAuditLog>()
             .HasIndex(aal => aal.ActionTime);
 
         modelBuilder.Entity<AdminAuditLog>()
-            .HasIndex(aal => new { aal.OperatorId, aal.ActionType });
+            .HasIndex(aal => new { aal.OperatorId, aal.ActionType, aal.OrganizationId });
+
+        // Organization-specific constraints
+        modelBuilder.Entity<Organization>()
+            .HasIndex(o => o.Name)
+            .IsUnique();
+
+        modelBuilder.Entity<OrganizationMembership>()
+            .HasIndex(om => new { om.OrganizationId, om.UserId })
+            .IsUnique();
+
+        modelBuilder.Entity<OrganizationInvitation>()
+            .HasIndex(oi => oi.TokenHash)
+            .IsUnique();
+
+        modelBuilder.Entity<OrganizationInvitation>()
+            .HasIndex(oi => new { oi.OrganizationId, oi.Email, oi.Status });
+
+        modelBuilder.Entity<OrganizationSettings>()
+            .HasIndex(os => new { os.OrganizationId, os.Key })
+            .IsUnique();
+
+        modelBuilder.Entity<UserRole>()
+            .HasIndex(ur => new { ur.UserId, ur.RoleId, ur.OrganizationId })
+            .IsUnique();
 
         // Table configurations (PostgreSQL-specific) — Core
         modelBuilder.Entity<ProductRegistry>().ToTable("product_registry");
         modelBuilder.Entity<Tenant>().ToTable("tenants");
         modelBuilder.Entity<Organization>().ToTable("organizations");
+        modelBuilder.Entity<OrganizationMembership>().ToTable("organization_memberships");
+        modelBuilder.Entity<OrganizationInvitation>().ToTable("organization_invitations");
+        modelBuilder.Entity<OrganizationSettings>().ToTable("organization_settings");
         modelBuilder.Entity<ServiceClient>().ToTable("service_clients");
         modelBuilder.Entity<ConsentPurpose>().ToTable("consent_purposes");
         modelBuilder.Entity<ConsentNotice>().ToTable("consent_notices");
@@ -247,8 +290,10 @@ public class OrbitTrustDbContext : DbContext
         modelBuilder.Entity<Role>().ToTable("roles");
         modelBuilder.Entity<Permission>().ToTable("permissions");
         modelBuilder.Entity<UserIdentity>().ToTable("user_identities");
+        modelBuilder.Entity<UserRole>().ToTable("user_roles");
         modelBuilder.Entity<ApiClientCredential>().ToTable("api_client_credentials");
         modelBuilder.Entity<SecurityIncident>().ToTable("security_incidents");
+        modelBuilder.Entity<GrievanceCase>().ToTable("grievance_cases");
 
         // Table configurations — Phase 9
         modelBuilder.Entity<OperatorProfile>().ToTable("operator_profiles");
@@ -281,9 +326,30 @@ public class OrbitTrustDbContext : DbContext
         ConfigureLegalRequirement(modelBuilder);
         ConfigureComplianceEvidence(modelBuilder);
         ConfigureAdminAuditLog(modelBuilder);
+        ConfigureOrganization(modelBuilder);
+        ConfigureOrganizationMembership(modelBuilder);
+        ConfigureOrganizationInvitation(modelBuilder);
+        ConfigureOrganizationSettings(modelBuilder);
+        ConfigureServiceClient(modelBuilder);
+        ConfigureConsentPurpose(modelBuilder);
+        ConfigureConsentNotice(modelBuilder);
+        ConfigureConsentRecord(modelBuilder);
+        ConfigureConsentEvent(modelBuilder);
+        ConfigureConsentWithdrawal(modelBuilder);
+        ConfigurePrivacyRequest(modelBuilder);
+        ConfigureDataInventory(modelBuilder);
+        ConfigureDataProcessor(modelBuilder);
+        ConfigureRetentionPolicy(modelBuilder);
+        ConfigureRole(modelBuilder);
+        ConfigurePermission(modelBuilder);
+        ConfigureUserIdentity(modelBuilder);
+        ConfigureUserRole(modelBuilder);
+        ConfigureApiClientCredential(modelBuilder);
+        ConfigureSecurityIncident(modelBuilder);
+        ConfigureGrievanceCase(modelBuilder);
     }
 
-    #region Entity Configurations — Phase 9
+    #region Entity Configurations — Core
 
     private static void ConfigureOperatorProfile(ModelBuilder modelBuilder)
     {
@@ -412,6 +478,12 @@ public class OrbitTrustDbContext : DbContext
             .WithMany()
             .HasForeignKey(pn => pn.TenantId)
             .OnDelete(DeleteBehavior.SetNull);
+
+        modelBuilder.Entity<PrivacyNoticeRegistry>()
+            .HasOne(pn => pn.Organization)
+            .WithMany()
+            .HasForeignKey(pn => pn.OrganizationId)
+            .OnDelete(DeleteBehavior.Restrict);
     }
 
     private static void ConfigureConsentLedger(ModelBuilder modelBuilder)
@@ -502,6 +574,12 @@ public class OrbitTrustDbContext : DbContext
             .WithMany()
             .HasForeignKey(dpr => dpr.TenantId)
             .OnDelete(DeleteBehavior.SetNull);
+
+        modelBuilder.Entity<DataPrincipalRequest>()
+            .HasOne(dpr => dpr.Organization)
+            .WithMany()
+            .HasForeignKey(dpr => dpr.OrganizationId)
+            .OnDelete(DeleteBehavior.Restrict);
     }
 
     private static void ConfigureBusinessCustomer(ModelBuilder modelBuilder)
@@ -522,6 +600,18 @@ public class OrbitTrustDbContext : DbContext
         modelBuilder.Entity<BusinessCustomer>()
             .Property(bc => bc.IsActive)
             .HasDefaultValue(true);
+
+        modelBuilder.Entity<BusinessCustomer>()
+            .HasOne(bc => bc.Organization)
+            .WithMany()
+            .HasForeignKey(bc => bc.OrganizationId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        modelBuilder.Entity<BusinessCustomer>()
+            .HasOne(bc => bc.Product)
+            .WithMany()
+            .HasForeignKey(bc => bc.ProductId)
+            .OnDelete(DeleteBehavior.SetNull);
     }
 
     private static void ConfigureDataProcessingAgreement(ModelBuilder modelBuilder)
@@ -567,6 +657,12 @@ public class OrbitTrustDbContext : DbContext
             .WithMany()
             .HasForeignKey(dpa => dpa.TenantId)
             .OnDelete(DeleteBehavior.SetNull);
+
+        modelBuilder.Entity<DataProcessingAgreement>()
+            .HasOne(dpa => dpa.Organization)
+            .WithMany()
+            .HasForeignKey(dpa => dpa.OrganizationId)
+            .OnDelete(DeleteBehavior.Restrict);
     }
 
     private static void ConfigureSubprocessorRegistry(ModelBuilder modelBuilder)
@@ -596,6 +692,12 @@ public class OrbitTrustDbContext : DbContext
             .WithMany()
             .HasForeignKey(sr => sr.SubprocessorOrganizationId)
             .OnDelete(DeleteBehavior.Restrict);
+
+        modelBuilder.Entity<SubprocessorRegistry>()
+            .HasOne(sr => sr.Organization)
+            .WithMany()
+            .HasForeignKey(sr => sr.OrganizationId)
+            .OnDelete(DeleteBehavior.Restrict);
     }
 
     private static void ConfigurePersonalDataBreach(ModelBuilder modelBuilder)
@@ -624,6 +726,12 @@ public class OrbitTrustDbContext : DbContext
             .WithMany()
             .HasForeignKey(pdb => pdb.SecurityIncidentId)
             .OnDelete(DeleteBehavior.Cascade);
+
+        modelBuilder.Entity<PersonalDataBreach>()
+            .HasOne(pdb => pdb.Organization)
+            .WithMany()
+            .HasForeignKey(pdb => pdb.OrganizationId)
+            .OnDelete(DeleteBehavior.Restrict);
     }
 
     private static void ConfigureGovernmentRequest(ModelBuilder modelBuilder)
@@ -670,6 +778,12 @@ public class OrbitTrustDbContext : DbContext
             .WithMany()
             .HasForeignKey(gr => gr.OperatorId)
             .OnDelete(DeleteBehavior.SetNull);
+
+        modelBuilder.Entity<GovernmentRequest>()
+            .HasOne(gr => gr.Organization)
+            .WithMany()
+            .HasForeignKey(gr => gr.OrganizationId)
+            .OnDelete(DeleteBehavior.Restrict);
     }
 
     private static void ConfigureEvidenceExport(ModelBuilder modelBuilder)
@@ -713,6 +827,12 @@ public class OrbitTrustDbContext : DbContext
             .WithMany()
             .HasForeignKey(ee => ee.ComplianceEvidenceId)
             .OnDelete(DeleteBehavior.SetNull);
+
+        modelBuilder.Entity<EvidenceExport>()
+            .HasOne(ee => ee.Organization)
+            .WithMany()
+            .HasForeignKey(ee => ee.OrganizationId)
+            .OnDelete(DeleteBehavior.Restrict);
     }
 
     private static void ConfigureLegalRequirement(ModelBuilder modelBuilder)
@@ -760,6 +880,12 @@ public class OrbitTrustDbContext : DbContext
             .WithMany()
             .HasForeignKey(lr => lr.TenantId)
             .OnDelete(DeleteBehavior.SetNull);
+
+        modelBuilder.Entity<LegalRequirement>()
+            .HasOne(lr => lr.Organization)
+            .WithMany()
+            .HasForeignKey(lr => lr.OrganizationId)
+            .OnDelete(DeleteBehavior.SetNull);
     }
 
     private static void ConfigureComplianceEvidence(ModelBuilder modelBuilder)
@@ -806,6 +932,12 @@ public class OrbitTrustDbContext : DbContext
             .WithMany()
             .HasForeignKey(ce => ce.OperatorId)
             .OnDelete(DeleteBehavior.SetNull);
+
+        modelBuilder.Entity<ComplianceEvidence>()
+            .HasOne(ce => ce.Organization)
+            .WithMany()
+            .HasForeignKey(ce => ce.OrganizationId)
+            .OnDelete(DeleteBehavior.Restrict);
     }
 
     private static void ConfigureAdminAuditLog(ModelBuilder modelBuilder)
@@ -852,6 +984,758 @@ public class OrbitTrustDbContext : DbContext
             .WithMany()
             .HasForeignKey(aal => aal.CustomerId)
             .OnDelete(DeleteBehavior.SetNull);
+
+        modelBuilder.Entity<AdminAuditLog>()
+            .HasOne(aal => aal.Organization)
+            .WithMany()
+            .HasForeignKey(aal => aal.OrganizationId)
+            .OnDelete(DeleteBehavior.Restrict);
+    }
+
+    private static void ConfigureOrganization(ModelBuilder modelBuilder)
+    {
+        modelBuilder.Entity<Organization>()
+            .HasKey(o => o.Id);
+
+        modelBuilder.Entity<Organization>()
+            .Property(o => o.Name)
+            .IsRequired()
+            .HasMaxLength(100);
+
+        modelBuilder.Entity<Organization>()
+            .Property(o => o.DisplayName)
+            .HasMaxLength(200);
+
+        modelBuilder.Entity<Organization>()
+            .Property(o => o.LegalType)
+            .HasMaxLength(50);
+
+        modelBuilder.Entity<Organization>()
+            .Property(o => o.LegalName)
+            .HasMaxLength(200);
+
+        modelBuilder.Entity<Organization>()
+            .Property(o => o.BusinessRegistrationNumber)
+            .HasMaxLength(100);
+
+        modelBuilder.Entity<Organization>()
+            .Property(o => o.TaxId)
+            .HasMaxLength(50);
+
+        modelBuilder.Entity<Organization>()
+            .Property(o => o.ContactEmail)
+            .HasMaxLength(200);
+
+        modelBuilder.Entity<Organization>()
+            .Property(o => o.ContactPhone)
+            .HasMaxLength(50);
+
+        modelBuilder.Entity<Organization>()
+            .Property(o => o.Address)
+            .HasMaxLength(1000);
+
+        modelBuilder.Entity<Organization>()
+            .Property(o => o.Website)
+            .HasMaxLength(500);
+
+        modelBuilder.Entity<Organization>()
+            .Property(o => o.LogoUrl)
+            .HasMaxLength(500);
+
+        modelBuilder.Entity<Organization>()
+            .Property(o => o.Status)
+            .IsRequired()
+            .HasMaxLength(30)
+            .HasDefaultValue("active");
+
+        modelBuilder.Entity<Organization>()
+            .Property(o => o.OwnerId)
+            .IsRequired();
+
+        modelBuilder.Entity<Organization>()
+            .HasOne(o => o.Tenant)
+            .WithMany()
+            .HasForeignKey(o => o.TenantId)
+            .OnDelete(DeleteBehavior.SetNull);
+    }
+
+    private static void ConfigureOrganizationMembership(ModelBuilder modelBuilder)
+    {
+        modelBuilder.Entity<OrganizationMembership>()
+            .HasKey(om => om.Id);
+
+        modelBuilder.Entity<OrganizationMembership>()
+            .Property(om => om.Role)
+            .IsRequired()
+            .HasMaxLength(30);
+
+        modelBuilder.Entity<OrganizationMembership>()
+            .Property(om => om.Status)
+            .IsRequired()
+            .HasMaxLength(20)
+            .HasDefaultValue("active");
+
+        modelBuilder.Entity<OrganizationMembership>()
+            .HasOne(om => om.Organization)
+            .WithMany()
+            .HasForeignKey(om => om.OrganizationId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        modelBuilder.Entity<OrganizationMembership>()
+            .HasOne(om => om.User)
+            .WithMany()
+            .HasForeignKey(om => om.UserId)
+            .OnDelete(DeleteBehavior.Cascade);
+    }
+
+    private static void ConfigureOrganizationInvitation(ModelBuilder modelBuilder)
+    {
+        modelBuilder.Entity<OrganizationInvitation>()
+            .HasKey(oi => oi.Id);
+
+        modelBuilder.Entity<OrganizationInvitation>()
+            .Property(oi => oi.Email)
+            .IsRequired()
+            .HasMaxLength(200);
+
+        modelBuilder.Entity<OrganizationInvitation>()
+            .Property(oi => oi.Role)
+            .IsRequired()
+            .HasMaxLength(30);
+
+        modelBuilder.Entity<OrganizationInvitation>()
+            .Property(oi => oi.TokenHash)
+            .IsRequired()
+            .HasMaxLength(256);
+
+        modelBuilder.Entity<OrganizationInvitation>()
+            .Property(oi => oi.Status)
+            .IsRequired()
+            .HasMaxLength(20)
+            .HasDefaultValue("pending");
+
+        modelBuilder.Entity<OrganizationInvitation>()
+            .HasOne(oi => oi.Organization)
+            .WithMany()
+            .HasForeignKey(oi => oi.OrganizationId)
+            .OnDelete(DeleteBehavior.Cascade);
+    }
+
+    private static void ConfigureOrganizationSettings(ModelBuilder modelBuilder)
+    {
+        modelBuilder.Entity<OrganizationSettings>()
+            .HasKey(os => os.Id);
+
+        modelBuilder.Entity<OrganizationSettings>()
+            .Property(os => os.Key)
+            .IsRequired()
+            .HasMaxLength(200);
+
+        modelBuilder.Entity<OrganizationSettings>()
+            .Property(os => os.Value)
+            .IsRequired();
+
+        modelBuilder.Entity<OrganizationSettings>()
+            .Property(os => os.Type)
+            .IsRequired()
+            .HasMaxLength(20);
+
+        modelBuilder.Entity<OrganizationSettings>()
+            .HasOne(os => os.Organization)
+            .WithMany()
+            .HasForeignKey(os => os.OrganizationId)
+            .OnDelete(DeleteBehavior.Cascade);
+    }
+
+    private static void ConfigureServiceClient(ModelBuilder modelBuilder)
+    {
+        modelBuilder.Entity<ServiceClient>()
+            .HasKey(sc => sc.Id);
+
+        modelBuilder.Entity<ServiceClient>()
+            .Property(sc => sc.ClientId)
+            .IsRequired()
+            .HasMaxLength(100);
+
+        modelBuilder.Entity<ServiceClient>()
+            .Property(sc => sc.SecretHash)
+            .IsRequired()
+            .HasMaxLength(256);
+
+        modelBuilder.Entity<ServiceClient>()
+            .Property(sc => sc.IsActive)
+            .HasDefaultValue(true);
+
+        modelBuilder.Entity<ServiceClient>()
+            .HasOne(sc => sc.Organization)
+            .WithMany()
+            .HasForeignKey(sc => sc.OrganizationId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        modelBuilder.Entity<ServiceClient>()
+            .HasOne(sc => sc.Product)
+            .WithMany()
+            .HasForeignKey(sc => sc.ProductId)
+            .OnDelete(DeleteBehavior.SetNull);
+    }
+
+    private static void ConfigureConsentPurpose(ModelBuilder modelBuilder)
+    {
+        modelBuilder.Entity<ConsentPurpose>()
+            .HasKey(cp => cp.Id);
+
+        modelBuilder.Entity<ConsentPurpose>()
+            .Property(cp => cp.Name)
+            .IsRequired()
+            .HasMaxLength(100);
+
+        modelBuilder.Entity<ConsentPurpose>()
+            .Property(cp => cp.LawfulBasis)
+            .IsRequired()
+            .HasMaxLength(20);
+
+        modelBuilder.Entity<ConsentPurpose>()
+            .Property(cp => cp.IsActive)
+            .HasDefaultValue(true);
+
+        modelBuilder.Entity<ConsentPurpose>()
+            .HasOne(cp => cp.Organization)
+            .WithMany()
+            .HasForeignKey(cp => cp.OrganizationId)
+            .OnDelete(DeleteBehavior.Restrict);
+    }
+
+    private static void ConfigureConsentNotice(ModelBuilder modelBuilder)
+    {
+        modelBuilder.Entity<ConsentNotice>()
+            .HasKey(cn => cn.Id);
+
+        modelBuilder.Entity<ConsentNotice>()
+            .Property(cn => cn.Version)
+            .IsRequired()
+            .HasMaxLength(50);
+
+        modelBuilder.Entity<ConsentNotice>()
+            .Property(cn => cn.ProductCode)
+            .IsRequired()
+            .HasMaxLength(100);
+
+        modelBuilder.Entity<ConsentNotice>()
+            .Property(cn => cn.IsCurrent)
+            .HasDefaultValue(true);
+
+        modelBuilder.Entity<ConsentNotice>()
+            .HasOne(cn => cn.Organization)
+            .WithMany()
+            .HasForeignKey(cn => cn.OrganizationId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        modelBuilder.Entity<ConsentNotice>()
+            .HasOne(cn => cn.Product)
+            .WithMany()
+            .HasForeignKey(cn => cn.ProductId)
+            .OnDelete(DeleteBehavior.SetNull);
+
+        modelBuilder.Entity<ConsentNotice>()
+            .HasOne(cn => cn.Tenant)
+            .WithMany()
+            .HasForeignKey(cn => cn.TenantId)
+            .OnDelete(DeleteBehavior.SetNull);
+    }
+
+    private static void ConfigureConsentRecord(ModelBuilder modelBuilder)
+    {
+        modelBuilder.Entity<ConsentRecord>()
+            .HasKey(cr => cr.Id);
+
+        modelBuilder.Entity<ConsentRecord>()
+            .Property(cr => cr.UserId)
+            .IsRequired()
+            .HasMaxLength(100);
+
+        modelBuilder.Entity<ConsentRecord>()
+            .Property(cr => cr.ProductCode)
+            .IsRequired()
+            .HasMaxLength(100);
+
+        modelBuilder.Entity<ConsentRecord>()
+            .Property(cr => cr.Purpose)
+            .IsRequired()
+            .HasMaxLength(100);
+
+        modelBuilder.Entity<ConsentRecord>()
+            .Property(cr => cr.Basis)
+            .IsRequired()
+            .HasMaxLength(20);
+
+        modelBuilder.Entity<ConsentRecord>()
+            .Property(cr => cr.NoticeVersion)
+            .IsRequired()
+            .HasMaxLength(50);
+
+        modelBuilder.Entity<ConsentRecord>()
+            .Property(cr => cr.GivenAt)
+            .IsRequired();
+
+        modelBuilder.Entity<ConsentRecord>()
+            .Property(cr => cr.IsActive)
+            .HasDefaultValue(true);
+
+        modelBuilder.Entity<ConsentRecord>()
+            .HasOne(cr => cr.Organization)
+            .WithMany()
+            .HasForeignKey(cr => cr.OrganizationId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        modelBuilder.Entity<ConsentRecord>()
+            .HasOne(cr => cr.Product)
+            .WithMany()
+            .HasForeignKey(cr => cr.ProductId)
+            .OnDelete(DeleteBehavior.SetNull);
+
+        modelBuilder.Entity<ConsentRecord>()
+            .HasOne(cr => cr.Tenant)
+            .WithMany()
+            .HasForeignKey(cr => cr.TenantId)
+            .OnDelete(DeleteBehavior.SetNull);
+
+        modelBuilder.Entity<ConsentRecord>()
+            .HasOne(cr => cr.Notice)
+            .WithMany()
+            .HasForeignKey(cr => cr.NoticeId)
+            .OnDelete(DeleteBehavior.Restrict);
+    }
+
+    private static void ConfigureConsentEvent(ModelBuilder modelBuilder)
+    {
+        modelBuilder.Entity<ConsentEvent>()
+            .HasKey(ce => ce.Id);
+
+        modelBuilder.Entity<ConsentEvent>()
+            .Property(ce => ce.EventType)
+            .IsRequired()
+            .HasMaxLength(10);
+
+        modelBuilder.Entity<ConsentEvent>()
+            .Property(ce => ce.Source)
+            .IsRequired()
+            .HasMaxLength(200);
+
+        modelBuilder.Entity<ConsentEvent>()
+            .Property(ce => ce.RecordedAt)
+            .IsRequired();
+
+        modelBuilder.Entity<ConsentEvent>()
+            .HasOne(ce => ce.Organization)
+            .WithMany()
+            .HasForeignKey(ce => ce.OrganizationId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        modelBuilder.Entity<ConsentEvent>()
+            .HasOne(ce => ce.ConsentRecord)
+            .WithMany()
+            .HasForeignKey(ce => ce.ConsentRecordId)
+            .OnDelete(DeleteBehavior.Cascade);
+    }
+
+    private static void ConfigureConsentWithdrawal(ModelBuilder modelBuilder)
+    {
+        modelBuilder.Entity<ConsentWithdrawal>()
+            .HasKey(cw => cw.Id);
+
+        modelBuilder.Entity<ConsentWithdrawal>()
+            .Property(cw => cw.ActionOnData)
+            .IsRequired()
+            .HasMaxLength(20);
+
+        modelBuilder.Entity<ConsentWithdrawal>()
+            .Property(cw => cw.RetentionBasis)
+            .IsRequired()
+            .HasMaxLength(20);
+
+        modelBuilder.Entity<ConsentWithdrawal>()
+            .HasOne(cw => cw.Organization)
+            .WithMany()
+            .HasForeignKey(cw => cw.OrganizationId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        modelBuilder.Entity<ConsentWithdrawal>()
+            .HasOne(cw => cw.ConsentRecord)
+            .WithMany()
+            .HasForeignKey(cw => cw.ConsentRecordId)
+            .OnDelete(DeleteBehavior.Restrict);
+    }
+
+    private static void ConfigurePrivacyRequest(ModelBuilder modelBuilder)
+    {
+        modelBuilder.Entity<PrivacyRequest>()
+            .HasKey(pr => pr.Id);
+
+        modelBuilder.Entity<PrivacyRequest>()
+            .Property(pr => pr.RequestId)
+            .IsRequired()
+            .HasMaxLength(30);
+
+        modelBuilder.Entity<PrivacyRequest>()
+            .Property(pr => pr.ProductCode)
+            .IsRequired()
+            .HasMaxLength(50);
+
+        modelBuilder.Entity<PrivacyRequest>()
+            .Property(pr => pr.UserId)
+            .IsRequired()
+            .HasMaxLength(100);
+
+        modelBuilder.Entity<PrivacyRequest>()
+            .Property(pr => pr.RequestType)
+            .IsRequired()
+            .HasMaxLength(20);
+
+        modelBuilder.Entity<PrivacyRequest>()
+            .Property(pr => pr.Status)
+            .HasMaxLength(20)
+            .HasDefaultValue("REQUESTED");
+
+        modelBuilder.Entity<PrivacyRequest>()
+            .HasOne(pr => pr.Organization)
+            .WithMany()
+            .HasForeignKey(pr => pr.OrganizationId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        modelBuilder.Entity<PrivacyRequest>()
+            .HasOne(pr => pr.Product)
+            .WithMany()
+            .HasForeignKey(pr => pr.ProductId)
+            .OnDelete(DeleteBehavior.SetNull);
+
+        modelBuilder.Entity<PrivacyRequest>()
+            .HasOne(pr => pr.Tenant)
+            .WithMany()
+            .HasForeignKey(pr => pr.TenantId)
+            .OnDelete(DeleteBehavior.SetNull);
+    }
+
+    private static void ConfigureDataInventory(ModelBuilder modelBuilder)
+    {
+        modelBuilder.Entity<DataInventory>()
+            .HasKey(di => di.Id);
+
+        modelBuilder.Entity<DataInventory>()
+            .Property(di => di.DataCategory)
+            .IsRequired()
+            .HasMaxLength(100);
+
+        modelBuilder.Entity<DataInventory>()
+            .Property(di => di.Processor)
+            .IsRequired()
+            .HasMaxLength(100);
+
+        modelBuilder.Entity<DataInventory>()
+            .HasOne(di => di.Organization)
+            .WithMany()
+            .HasForeignKey(di => di.OrganizationId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        modelBuilder.Entity<DataInventory>()
+            .HasOne(di => di.Product)
+            .WithMany()
+            .HasForeignKey(di => di.ProductId)
+            .OnDelete(DeleteBehavior.SetNull);
+
+        modelBuilder.Entity<DataInventory>()
+            .HasOne(di => di.Tenant)
+            .WithMany()
+            .HasForeignKey(di => di.TenantId)
+            .OnDelete(DeleteBehavior.SetNull);
+
+        modelBuilder.Entity<DataInventory>()
+            .HasOne(di => di.RetentionPolicy)
+            .WithMany()
+            .HasForeignKey(di => di.RetentionPolicyId)
+            .OnDelete(DeleteBehavior.SetNull);
+    }
+
+    private static void ConfigureDataProcessor(ModelBuilder modelBuilder)
+    {
+        modelBuilder.Entity<DataProcessor>()
+            .HasKey(dp => dp.Id);
+
+        modelBuilder.Entity<DataProcessor>()
+            .Property(dp => dp.Name)
+            .IsRequired()
+            .HasMaxLength(100);
+
+        modelBuilder.Entity<DataProcessor>()
+            .Property(dp => dp.DpaStatus)
+            .IsRequired()
+            .HasMaxLength(20);
+
+        modelBuilder.Entity<DataProcessor>()
+            .Property(dp => dp.IsActive)
+            .HasDefaultValue(true);
+
+        modelBuilder.Entity<DataProcessor>()
+            .HasOne(dp => dp.Organization)
+            .WithMany()
+            .HasForeignKey(dp => dp.OrganizationId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        modelBuilder.Entity<DataProcessor>()
+            .HasOne(dp => dp.Product)
+            .WithMany()
+            .HasForeignKey(dp => dp.ProductId)
+            .OnDelete(DeleteBehavior.SetNull);
+
+        modelBuilder.Entity<DataProcessor>()
+            .HasOne(dp => dp.Tenant)
+            .WithMany()
+            .HasForeignKey(dp => dp.TenantId)
+            .OnDelete(DeleteBehavior.SetNull);
+    }
+
+    private static void ConfigureRetentionPolicy(ModelBuilder modelBuilder)
+    {
+        modelBuilder.Entity<RetentionPolicy>()
+            .HasKey(rp => rp.Id);
+
+        modelBuilder.Entity<RetentionPolicy>()
+            .Property(rp => rp.DataCategory)
+            .IsRequired()
+            .HasMaxLength(100);
+
+        modelBuilder.Entity<RetentionPolicy>()
+            .Property(rp => rp.RetentionPeriod)
+            .IsRequired()
+            .HasMaxLength(50);
+
+        modelBuilder.Entity<RetentionPolicy>()
+            .Property(rp => rp.LegalBasis)
+            .IsRequired()
+            .HasMaxLength(300);
+
+        modelBuilder.Entity<RetentionPolicy>()
+            .Property(rp => rp.IsActive)
+            .HasDefaultValue(true);
+
+        modelBuilder.Entity<RetentionPolicy>()
+            .HasOne(rp => rp.Organization)
+            .WithMany()
+            .HasForeignKey(rp => rp.OrganizationId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        modelBuilder.Entity<RetentionPolicy>()
+            .HasOne(rp => rp.Product)
+            .WithMany()
+            .HasForeignKey(rp => rp.ProductId)
+            .OnDelete(DeleteBehavior.SetNull);
+
+        modelBuilder.Entity<RetentionPolicy>()
+            .HasOne(rp => rp.Tenant)
+            .WithMany()
+            .HasForeignKey(rp => rp.TenantId)
+            .OnDelete(DeleteBehavior.SetNull);
+    }
+
+    private static void ConfigureRole(ModelBuilder modelBuilder)
+    {
+        modelBuilder.Entity<Role>()
+            .HasKey(r => r.Id);
+
+        modelBuilder.Entity<Role>()
+            .Property(r => r.Name)
+            .IsRequired()
+            .HasMaxLength(50);
+
+        modelBuilder.Entity<Role>()
+            .Property(r => r.IsActive)
+            .HasDefaultValue(true);
+
+        modelBuilder.Entity<Role>()
+            .HasOne(r => r.Organization)
+            .WithMany()
+            .HasForeignKey(r => r.OrganizationId)
+            .OnDelete(DeleteBehavior.Restrict);
+    }
+
+    private static void ConfigurePermission(ModelBuilder modelBuilder)
+    {
+        modelBuilder.Entity<Permission>()
+            .HasKey(p => p.Id);
+
+        modelBuilder.Entity<Permission>()
+            .Property(p => p.Code)
+            .IsRequired()
+            .HasMaxLength(100);
+
+        modelBuilder.Entity<Permission>()
+            .Property(p => p.Name)
+            .IsRequired()
+            .HasMaxLength(200);
+
+        modelBuilder.Entity<Permission>()
+            .Property(p => p.IsActive)
+            .HasDefaultValue(true);
+
+        modelBuilder.Entity<Permission>()
+            .HasOne(p => p.Organization)
+            .WithMany()
+            .HasForeignKey(p => p.OrganizationId)
+            .OnDelete(DeleteBehavior.Restrict);
+    }
+
+    private static void ConfigureUserIdentity(ModelBuilder modelBuilder)
+    {
+        modelBuilder.Entity<UserIdentity>()
+            .HasKey(ui => ui.Id);
+
+        modelBuilder.Entity<UserIdentity>()
+            .Property(ui => ui.UserName)
+            .IsRequired()
+            .HasMaxLength(100);
+
+        modelBuilder.Entity<UserIdentity>()
+            .Property(ui => ui.ProviderName)
+            .HasMaxLength(50);
+
+        modelBuilder.Entity<UserIdentity>()
+            .Property(ui => ui.IsActive)
+            .HasDefaultValue(true);
+    }
+
+    private static void ConfigureUserRole(ModelBuilder modelBuilder)
+    {
+        modelBuilder.Entity<UserRole>()
+            .HasKey(ur => ur.Id);
+
+        modelBuilder.Entity<UserRole>()
+            .HasOne(ur => ur.Organization)
+            .WithMany()
+            .HasForeignKey(ur => ur.OrganizationId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        modelBuilder.Entity<UserRole>()
+            .HasOne(ur => ur.User)
+            .WithMany()
+            .HasForeignKey(ur => ur.UserId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        modelBuilder.Entity<UserRole>()
+            .HasOne(ur => ur.Role)
+            .WithMany()
+            .HasForeignKey(ur => ur.RoleId)
+            .OnDelete(DeleteBehavior.Cascade);
+    }
+
+    private static void ConfigureApiClientCredential(ModelBuilder modelBuilder)
+    {
+        modelBuilder.Entity<ApiClientCredential>()
+            .HasKey(ac => ac.Id);
+
+        modelBuilder.Entity<ApiClientCredential>()
+            .Property(ac => ac.ClientId)
+            .IsRequired()
+            .HasMaxLength(100);
+
+        modelBuilder.Entity<ApiClientCredential>()
+            .Property(ac => ac.SecretHash)
+            .IsRequired()
+            .HasMaxLength(256);
+
+        modelBuilder.Entity<ApiClientCredential>()
+            .Property(ac => ac.IsActive)
+            .HasDefaultValue(true);
+
+        modelBuilder.Entity<ApiClientCredential>()
+            .HasOne(ac => ac.Organization)
+            .WithMany()
+            .HasForeignKey(ac => ac.OrganizationId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        modelBuilder.Entity<ApiClientCredential>()
+            .HasOne(ac => ac.Product)
+            .WithMany()
+            .HasForeignKey(ac => ac.ProductId)
+            .OnDelete(DeleteBehavior.SetNull);
+
+        modelBuilder.Entity<ApiClientCredential>()
+            .HasOne(ac => ac.Tenant)
+            .WithMany()
+            .HasForeignKey(ac => ac.TenantId)
+            .OnDelete(DeleteBehavior.SetNull);
+    }
+
+    private static void ConfigureSecurityIncident(ModelBuilder modelBuilder)
+    {
+        modelBuilder.Entity<SecurityIncident>()
+            .HasKey(si => si.Id);
+
+        modelBuilder.Entity<SecurityIncident>()
+            .Property(si => si.IncidentId)
+            .IsRequired()
+            .HasMaxLength(50);
+
+        modelBuilder.Entity<SecurityIncident>()
+            .Property(si => si.IncidentType)
+            .IsRequired()
+            .HasMaxLength(50);
+
+        modelBuilder.Entity<SecurityIncident>()
+            .Property(si => si.Status)
+            .IsRequired()
+            .HasMaxLength(30)
+            .HasDefaultValue("PENDING_INVESTIGATION");
+
+        modelBuilder.Entity<SecurityIncident>()
+            .HasOne(si => si.Organization)
+            .WithMany()
+            .HasForeignKey(si => si.OrganizationId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        modelBuilder.Entity<SecurityIncident>()
+            .HasOne(si => si.Product)
+            .WithMany()
+            .HasForeignKey(si => si.ProductId)
+            .OnDelete(DeleteBehavior.SetNull);
+
+        modelBuilder.Entity<SecurityIncident>()
+            .HasOne(si => si.Tenant)
+            .WithMany()
+            .HasForeignKey(si => si.TenantId)
+            .OnDelete(DeleteBehavior.SetNull);
+
+        modelBuilder.Entity<SecurityIncident>()
+            .HasOne(si => si.Operator)
+            .WithMany()
+            .HasForeignKey(si => si.OperatorId)
+            .OnDelete(DeleteBehavior.SetNull);
+    }
+
+    private static void ConfigureGrievanceCase(ModelBuilder modelBuilder)
+    {
+        modelBuilder.Entity<GrievanceCase>()
+            .HasKey(gc => gc.Id);
+
+        modelBuilder.Entity<GrievanceCase>()
+            .Property(gc => gc.Description)
+            .IsRequired()
+            .HasMaxLength(500);
+
+        modelBuilder.Entity<GrievanceCase>()
+            .Property(gc => gc.Status)
+            .HasMaxLength(20)
+            .HasDefaultValue("open");
+
+        modelBuilder.Entity<GrievanceCase>()
+            .HasOne(gc => gc.Organization)
+            .WithMany()
+            .HasForeignKey(gc => gc.OrganizationId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        modelBuilder.Entity<GrievanceCase>()
+            .HasOne(gc => gc.User)
+            .WithMany()
+            .HasForeignKey(gc => gc.UserId)
+            .OnDelete(DeleteBehavior.Cascade);
     }
 
     #endregion

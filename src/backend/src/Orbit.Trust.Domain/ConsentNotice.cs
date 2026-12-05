@@ -7,6 +7,7 @@ namespace Orbit.Trust.Domain;
 
 /// <summary>
 /// ConsentNotice — privacy notice version registry per product and tenant.
+/// Scoped to an organization.
 /// </summary>
 public class ConsentNotice
 {
@@ -15,6 +16,12 @@ public class ConsentNotice
     /// </summary>
     [Key]
     public Guid Id { get; set; }
+
+    /// <summary>
+    /// Foreign key to Organization.
+    /// </summary>
+    [Required]
+    public Guid OrganizationId { get; set; }
 
     /// <summary>
     /// Notice version, e.g., 'v1.0', 'v1.1'.
@@ -29,6 +36,11 @@ public class ConsentNotice
     [Required]
     [MaxLength(100)]
     public string ProductCode { get; set; } = string.Empty;
+
+    /// <summary>
+    /// Foreign key to ProductRegistry.
+    /// </summary>
+    public Guid? ProductId { get; set; }
 
     /// <summary>
     /// Foreign key to Tenant.
@@ -98,6 +110,24 @@ public class ConsentNotice
     /// Timestamp when the notice was last updated.
     /// </summary>
     public DateTime UpdatedAt { get; set; }
+
+    /// <summary>
+    /// Navigation property to Organization.
+    /// </summary>
+    [ForeignKey("OrganizationId")]
+    public virtual Organization? Organization { get; set; }
+
+    /// <summary>
+    /// Navigation property to Product.
+    /// </summary>
+    [ForeignKey("ProductId")]
+    public virtual ProductRegistry? Product { get; set; }
+
+    /// <summary>
+    /// Navigation property to Tenant.
+    /// </summary>
+    [ForeignKey("TenantId")]
+    public virtual Tenant? Tenant { get; set; }
 
     /// <summary>
     /// Consent purposes associated with this notice.

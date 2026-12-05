@@ -10,6 +10,7 @@ namespace Orbit.Trust.Domain;
 /// Supports purpose-based retention (per processing purpose), customer-specific retention,
 /// legal hold prevention of deletion, and Rule 8 / Rule 6 compliance schedules.
 /// No universal one-year retention policy is applied without checking the applicable statutory provision.
+/// Scoped to an organization.
 /// </summary>
 public class RetentionPolicy
 {
@@ -18,6 +19,12 @@ public class RetentionPolicy
     /// </summary>
     [Key]
     public Guid Id { get; set; }
+
+    /// <summary>
+    /// Foreign key to Organization.
+    /// </summary>
+    [Required]
+    public Guid OrganizationId { get; set; }
 
     /// <summary>
     /// Data category this policy applies to, e.g., 'journal_vouchers', 'email'.
@@ -108,6 +115,12 @@ public class RetentionPolicy
     /// Timestamp when the retention policy was last updated.
     /// </summary>
     public DateTime UpdatedAt { get; set; }
+
+    /// <summary>
+    /// Navigation property to Organization.
+    /// </summary>
+    [ForeignKey("OrganizationId")]
+    public virtual Organization? Organization { get; set; }
 
     /// <summary>
     /// The product this retention policy applies to.

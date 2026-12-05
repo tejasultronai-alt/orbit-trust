@@ -11,6 +11,7 @@ namespace Orbit.Trust.Domain;
 /// Never auto-discloses personal data to government authorities.
 /// Legal verification required BEFORE any disclosure.
 /// Human approval required for each release.
+/// Scoped to an organization.
 /// </summary>
 public class GovernmentRequest
 {
@@ -19,6 +20,12 @@ public class GovernmentRequest
     /// </summary>
     [Key]
     public Guid Id { get; set; }
+
+    /// <summary>
+    /// Foreign key to Organization.
+    /// </summary>
+    [Required]
+    public Guid OrganizationId { get; set; }
 
     /// <summary>
     /// Unique request reference code.
@@ -191,6 +198,12 @@ public class GovernmentRequest
     /// Foreign key to the operator profile who created/is managing the request.
     /// </summary>
     public Guid? OperatorId { get; set; }
+
+    /// <summary>
+    /// Navigation property to Organization.
+    /// </summary>
+    [ForeignKey("OrganizationId")]
+    public virtual Organization? Organization { get; set; }
 
     /// <summary>
     /// The product the request relates to.

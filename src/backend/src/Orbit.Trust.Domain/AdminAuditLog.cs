@@ -10,6 +10,7 @@ namespace Orbit.Trust.Domain;
 /// and sensitive identity/government request information restriction.
 /// Government request files are not exposed through public URLs.
 /// Encrypted evidence storage is enforced.
+/// Scoped to an organization.
 /// </summary>
 public class AdminAuditLog
 {
@@ -18,6 +19,12 @@ public class AdminAuditLog
     /// </summary>
     [Key]
     public Guid Id { get; set; }
+
+    /// <summary>
+    /// Foreign key to Organization.
+    /// </summary>
+    [Required]
+    public Guid OrganizationId { get; set; }
 
     /// <summary>
     /// UTC when the administrative action was performed.
@@ -91,6 +98,12 @@ public class AdminAuditLog
     /// </summary>
     [Column(TypeName = "json")]
     public string? Metadata { get; set; }
+
+    /// <summary>
+    /// Navigation property to Organization.
+    /// </summary>
+    [ForeignKey("OrganizationId")]
+    public virtual Organization? Organization { get; set; }
 
     /// <summary>
     /// The operator profile who performed the action.

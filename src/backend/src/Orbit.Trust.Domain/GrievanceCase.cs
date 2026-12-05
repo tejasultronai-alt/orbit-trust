@@ -7,6 +7,7 @@ namespace Orbit.Trust.Domain;
 
 /// <summary>
 /// GrievanceCase — grievance/case submitted by a user regarding data privacy rights.
+/// Scoped to an organization.
 /// </summary>
 public class GrievanceCase
 {
@@ -15,6 +16,12 @@ public class GrievanceCase
     /// </summary>
     [Key]
     public Guid Id { get; set; }
+
+    /// <summary>
+    /// Foreign key to Organization.
+    /// </summary>
+    [Required]
+    public Guid OrganizationId { get; set; }
 
     /// <summary>
     /// Foreign key to UserIdentity who submitted the grievance.
@@ -49,6 +56,12 @@ public class GrievanceCase
     /// When the grievance was resolved (UTC, nullable).
     /// </summary>
     public DateTime? ResolvedAt { get; set; }
+
+    /// <summary>
+    /// Navigation property to Organization.
+    /// </summary>
+    [ForeignKey("OrganizationId")]
+    public virtual Organization? Organization { get; set; }
 
     /// <summary>
     /// The user who submitted the grievance.

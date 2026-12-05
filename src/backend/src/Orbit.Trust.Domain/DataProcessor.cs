@@ -7,6 +7,7 @@ namespace Orbit.Trust.Domain;
 
 /// <summary>
 /// DataProcessor — processor/vendor registry.
+/// Scoped to an organization.
 /// </summary>
 public class DataProcessor
 {
@@ -15,6 +16,12 @@ public class DataProcessor
     /// </summary>
     [Key]
     public Guid Id { get; set; }
+
+    /// <summary>
+    /// Foreign key to Organization.
+    /// </summary>
+    [Required]
+    public Guid OrganizationId { get; set; }
 
     /// <summary>
     /// Processor/vendor name, e.g., BUSY, SMS provider, Email service.
@@ -79,6 +86,12 @@ public class DataProcessor
     /// Timestamp when the processor was last updated.
     /// </summary>
     public DateTime UpdatedAt { get; set; }
+
+    /// <summary>
+    /// Navigation property to Organization.
+    /// </summary>
+    [ForeignKey("OrganizationId")]
+    public virtual Organization? Organization { get; set; }
 
     /// <summary>
     /// The product this processor is registered for.

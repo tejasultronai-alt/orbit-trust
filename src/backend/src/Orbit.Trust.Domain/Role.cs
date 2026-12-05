@@ -7,6 +7,7 @@ namespace Orbit.Trust.Domain;
 
 /// <summary>
 /// Role — role definition for RBAC (Super Admin, Product Admin, Tenant Admin, Operator, Viewer).
+/// Scoped to an organization.
 /// </summary>
 public class Role
 {
@@ -15,6 +16,12 @@ public class Role
     /// </summary>
     [Key]
     public Guid Id { get; set; }
+
+    /// <summary>
+    /// Foreign key to Organization.
+    /// </summary>
+    [Required]
+    public Guid OrganizationId { get; set; }
 
     /// <summary>
     /// Role name, e.g., 'Super Admin', 'Product Admin', 'Tenant Admin', 'Operator', 'Viewer'.
@@ -44,6 +51,12 @@ public class Role
     /// Timestamp when the role was last updated.
     /// </summary>
     public DateTime UpdatedAt { get; set; }
+
+    /// <summary>
+    /// Navigation property to Organization.
+    /// </summary>
+    [ForeignKey("OrganizationId")]
+    public virtual Organization? Organization { get; set; }
 
     /// <summary>
     /// Users/principals assigned this role.

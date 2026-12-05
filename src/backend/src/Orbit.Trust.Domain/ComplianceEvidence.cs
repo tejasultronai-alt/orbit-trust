@@ -10,6 +10,7 @@ namespace Orbit.Trust.Domain;
 /// Neutral statuses: COMPLIANT_EVIDENCE_AVAILABLE, ACTION_REQUIRED, PENDING_REVIEW,
 /// NOT_APPLICABLE, LEGAL_REVIEW_REQUIRED, OVERDUE.
 /// Never shows COMPLETE solely because documentation or configuration exists.
+/// Scoped to an organization.
 /// </summary>
 public class ComplianceEvidence
 {
@@ -18,6 +19,12 @@ public class ComplianceEvidence
     /// </summary>
     [Key]
     public Guid Id { get; set; }
+
+    /// <summary>
+    /// Foreign key to Organization.
+    /// </summary>
+    [Required]
+    public Guid OrganizationId { get; set; }
 
     /// <summary>
     /// Unique evidence reference code.
@@ -104,6 +111,12 @@ public class ComplianceEvidence
     /// Creator/owner of the evidence record.
     /// </summary>
     public Guid? OperatorId { get; set; }
+
+    /// <summary>
+    /// Navigation property to Organization.
+    /// </summary>
+    [ForeignKey("OrganizationId")]
+    public virtual Organization? Organization { get; set; }
 
     /// <summary>
     /// Foreign key to the product.

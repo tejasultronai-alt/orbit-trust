@@ -7,6 +7,7 @@ namespace Orbit.Trust.Domain;
 
 /// <summary>
 /// ServiceClient — OAuth 2.0 client credentials for product integrations.
+/// Scoped to an organization and optionally a product.
 /// </summary>
 public class ServiceClient
 {
@@ -17,7 +18,14 @@ public class ServiceClient
     public Guid Id { get; set; }
 
     /// <summary>
+    /// Foreign key to Organization.
+    /// </summary>
+    [Required]
+    public Guid OrganizationId { get; set; }
+
+    /// <summary>
     /// Client identifier, e.g., 'munimg-sales/v1'.
+    /// Unique within the organization.
     /// </summary>
     [Required]
     [MaxLength(100)]
@@ -59,18 +67,18 @@ public class ServiceClient
     public DateTime UpdatedAt { get; set; }
 
     /// <summary>
-    /// Product code this client belongs to.
-    /// </summary>
-    [MaxLength(50)]
-    public string? ProductCode { get; set; }
-
-    /// <summary>
-    /// Foreign key to ProductRegistry.
+    /// Foreign key to ProductRegistry (optional - client can be org-level).
     /// </summary>
     public Guid? ProductId { get; set; }
 
     /// <summary>
-    /// The product this service client belongs to.
+    /// Navigation: The organization that owns this client.
+    /// </summary>
+    [ForeignKey("OrganizationId")]
+    public virtual Organization? Organization { get; set; }
+
+    /// <summary>
+    /// Navigation: The product this client belongs to (optional).
     /// </summary>
     [ForeignKey("ProductId")]
     public virtual ProductRegistry? Product { get; set; }

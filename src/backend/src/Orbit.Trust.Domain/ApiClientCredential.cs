@@ -7,6 +7,7 @@ namespace Orbit.Trust.Domain;
 
 /// <summary>
 /// ApiClientCredential — API client credential (rotated secrets) for service-to-service authentication.
+/// Scoped to an organization.
 /// </summary>
 public class ApiClientCredential
 {
@@ -15,6 +16,12 @@ public class ApiClientCredential
     /// </summary>
     [Key]
     public Guid Id { get; set; }
+
+    /// <summary>
+    /// Foreign key to Organization.
+    /// </summary>
+    [Required]
+    public Guid OrganizationId { get; set; }
 
     /// <summary>
     /// Client identifier, matches ServiceClient.ClientId.
@@ -69,15 +76,21 @@ public class ApiClientCredential
     public Guid? ProductId { get; set; }
 
     /// <summary>
+    /// Foreign key to Tenant.
+    /// </summary>
+    public Guid? TenantId { get; set; }
+
+    /// <summary>
+    /// Navigation property to Organization.
+    /// </summary>
+    [ForeignKey("OrganizationId")]
+    public virtual Organization? Organization { get; set; }
+
+    /// <summary>
     /// The product this credential belongs to.
     /// </summary>
     [ForeignKey("ProductId")]
     public virtual ProductRegistry? Product { get; set; }
-
-    /// <summary>
-    /// Foreign key to Tenant.
-    /// </summary>
-    public Guid? TenantId { get; set; }
 
     /// <summary>
     /// The tenant this credential belongs to.

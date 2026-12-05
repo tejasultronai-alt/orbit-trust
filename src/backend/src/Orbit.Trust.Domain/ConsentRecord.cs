@@ -7,6 +7,7 @@ namespace Orbit.Trust.Domain;
 
 /// <summary>
 /// ConsentRecord — individual consent receipt.
+/// Scoped to an organization.
 /// </summary>
 public class ConsentRecord
 {
@@ -15,6 +16,12 @@ public class ConsentRecord
     /// </summary>
     [Key]
     public Guid Id { get; set; }
+
+    /// <summary>
+    /// Foreign key to Organization.
+    /// </summary>
+    [Required]
+    public Guid OrganizationId { get; set; }
 
     /// <summary>
     /// MunimG user who gave consent.
@@ -36,6 +43,11 @@ public class ConsentRecord
     [Required]
     [MaxLength(100)]
     public string ProductCode { get; set; } = string.Empty;
+
+    /// <summary>
+    /// Foreign key to ProductRegistry.
+    /// </summary>
+    public Guid? ProductId { get; set; }
 
     /// <summary>
     /// Foreign key to Tenant identifier.
@@ -113,6 +125,24 @@ public class ConsentRecord
     /// Timestamp when the consent record was last updated.
     /// </summary>
     public DateTime UpdatedAt { get; set; }
+
+    /// <summary>
+    /// Navigation property to Organization.
+    /// </summary>
+    [ForeignKey("OrganizationId")]
+    public virtual Organization? Organization { get; set; }
+
+    /// <summary>
+    /// Navigation property to Product.
+    /// </summary>
+    [ForeignKey("ProductId")]
+    public virtual ProductRegistry? Product { get; set; }
+
+    /// <summary>
+    /// Navigation property to Tenant.
+    /// </summary>
+    [ForeignKey("TenantId")]
+    public virtual Tenant? Tenant { get; set; }
 
     /// <summary>
     /// The notice version this consent was given under.

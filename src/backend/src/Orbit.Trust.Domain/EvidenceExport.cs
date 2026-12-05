@@ -7,6 +7,7 @@ namespace Orbit.Trust.Domain;
 /// <summary>
 /// EvidenceExport — tracks compliance evidence exports with SHA-256 manifests.
 /// Supports time-limited storage, creator/approver tracking, and audit trail.
+/// Scoped to an organization.
 /// </summary>
 public class EvidenceExport
 {
@@ -15,6 +16,12 @@ public class EvidenceExport
     /// </summary>
     [Key]
     public Guid Id { get; set; }
+
+    /// <summary>
+    /// Foreign key to Organization.
+    /// </summary>
+    [Required]
+    public Guid OrganizationId { get; set; }
 
     /// <summary>
     /// Unique export reference.
@@ -145,6 +152,12 @@ public class EvidenceExport
     /// </summary>
     [MaxLength(100)]
     public string? CorrelationId { get; set; }
+
+    /// <summary>
+    /// Navigation property to Organization.
+    /// </summary>
+    [ForeignKey("OrganizationId")]
+    public virtual Organization? Organization { get; set; }
 
     /// <summary>
     /// Navigation property to GovernmentRequest.

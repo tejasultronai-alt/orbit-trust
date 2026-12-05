@@ -31,6 +31,12 @@ public class DataPrincipalRequest
     public string? DataPrincipalId { get; set; }
 
     /// <summary>
+    /// The organization associated with the request.
+    /// </summary>
+    [Required]
+    public Guid OrganizationId { get; set; }
+
+    /// <summary>
     /// The product associated with the request.
     /// </summary>
     public Guid? ProductId { get; set; }
@@ -104,4 +110,10 @@ public class DataPrincipalRequest
     /// </summary>
     [ForeignKey("TenantId")]
     public virtual Tenant? Tenant { get; set; }
+
+    /// <summary>
+    /// Foreign key to the organization.
+    /// </summary>
+    [ForeignKey("OrganizationId")]
+    public virtual Organization? Organization { get; set; }
 }

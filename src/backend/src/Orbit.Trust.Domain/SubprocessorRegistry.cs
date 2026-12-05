@@ -7,6 +7,7 @@ namespace Orbit.Trust.Domain;
 /// <summary>
 /// SubprocessorRegistry — registry of subprocessors engaged by data processors.
 /// Required for DPA transparency and Data Principal rights.
+/// Scoped to the organization that owns the DPA.
 /// </summary>
 public class SubprocessorRegistry
 {
@@ -17,13 +18,21 @@ public class SubprocessorRegistry
     public Guid Id { get; set; }
 
     /// <summary>
+    /// Foreign key to Organization (the organization that owns this subprocessor relationship).
+    /// </summary>
+    [Required]
+    public Guid OrganizationId { get; set; }
+
+    /// <summary>
     /// Foreign key to DataProcessingAgreement.
     /// </summary>
+    [Required]
     public Guid DataProcessingAgreementId { get; set; }
 
     /// <summary>
     /// Foreign key to Organization (the subprocessor organization).
     /// </summary>
+    [Required]
     public Guid SubprocessorOrganizationId { get; set; }
 
     /// <summary>
@@ -133,6 +142,12 @@ public class SubprocessorRegistry
     /// Last update timestamp.
     /// </summary>
     public DateTime UpdatedAt { get; set; }
+
+    /// <summary>
+    /// Navigation property to Organization.
+    /// </summary>
+    [ForeignKey("OrganizationId")]
+    public virtual Organization? Organization { get; set; }
 
     /// <summary>
     /// Navigation property to DataProcessingAgreement.

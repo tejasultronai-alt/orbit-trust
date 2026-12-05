@@ -7,13 +7,25 @@ namespace Orbit.Trust.Domain;
 
 /// <summary>
 /// Permission — permission definition for RBAC.
+/// Scoped to an organization.
 /// </summary>
 public class Permission
 {
     /// <summary>
-    /// Unique permission code, e.g., 'consent.read', 'consent.write', 'rights-request.read', 'super-admin'.
+    /// Primary key.
     /// </summary>
     [Key]
+    public Guid Id { get; set; }
+
+    /// <summary>
+    /// Foreign key to Organization.
+    /// </summary>
+    [Required]
+    public Guid OrganizationId { get; set; }
+
+    /// <summary>
+    /// Unique permission code, e.g., 'consent.read', 'consent.write', 'rights-request.read', 'super-admin'.
+    /// </summary>
     [Required]
     [MaxLength(100)]
     public string Code { get; set; } = string.Empty;
@@ -58,6 +70,12 @@ public class Permission
     /// Timestamp when the permission was last updated.
     /// </summary>
     public DateTime UpdatedAt { get; set; }
+
+    /// <summary>
+    /// Navigation property to Organization.
+    /// </summary>
+    [ForeignKey("OrganizationId")]
+    public virtual Organization? Organization { get; set; }
 
     /// <summary>
     /// Roles that include this permission.

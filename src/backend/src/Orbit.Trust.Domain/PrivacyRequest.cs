@@ -7,6 +7,7 @@ namespace Orbit.Trust.Domain;
 
 /// <summary>
 /// PrivacyRequest — data subject rights request.
+/// Scoped to an organization.
 /// </summary>
 public class PrivacyRequest
 {
@@ -17,11 +18,22 @@ public class PrivacyRequest
     public Guid Id { get; set; }
 
     /// <summary>
+    /// Foreign key to Organization.
+    /// </summary>
+    [Required]
+    public Guid OrganizationId { get; set; }
+
+    /// <summary>
     /// System-generated request reference code, e.g., 'OI-PR-XXXXXXXX'.
     /// </summary>
     [Required]
     [MaxLength(30)]
     public string RequestId { get; set; } = string.Empty;
+
+    /// <summary>
+    /// Foreign key to ProductRegistry.
+    /// </summary>
+    public Guid? ProductId { get; set; }
 
     /// <summary>
     /// Product code, e.g., 'munimg-sales'.
@@ -160,4 +172,22 @@ public class PrivacyRequest
             "REJECTED" => false,
             _ => false
         };
+
+    /// <summary>
+    /// Navigation property to Organization.
+    /// </summary>
+    [ForeignKey("OrganizationId")]
+    public virtual Organization? Organization { get; set; }
+
+    /// <summary>
+    /// Navigation property to Product.
+    /// </summary>
+    [ForeignKey("ProductId")]
+    public virtual ProductRegistry? Product { get; set; }
+
+    /// <summary>
+    /// Navigation property to Tenant.
+    /// </summary>
+    [ForeignKey("TenantId")]
+    public virtual Tenant? Tenant { get; set; }
 }

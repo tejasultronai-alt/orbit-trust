@@ -6,6 +6,7 @@ namespace Orbit.Trust.Domain;
 
 /// <summary>
 /// ConsentEvent — consent give/withdrawal event log (append-only).
+/// Scoped to an organization.
 /// </summary>
 public class ConsentEvent
 {
@@ -14,6 +15,12 @@ public class ConsentEvent
     /// </summary>
     [Key]
     public Guid Id { get; set; }
+
+    /// <summary>
+    /// Foreign key to Organization.
+    /// </summary>
+    [Required]
+    public Guid OrganizationId { get; set; }
 
     /// <summary>
     /// The consent record this event relates to.
@@ -64,6 +71,12 @@ public class ConsentEvent
     /// Timestamp when the consent event was created.
     /// </summary>
     public DateTime CreatedAt { get; set; }
+
+    /// <summary>
+    /// Navigation property to Organization.
+    /// </summary>
+    [ForeignKey("OrganizationId")]
+    public virtual Organization? Organization { get; set; }
 
     /// <summary>
     /// The consent record this event relates to.

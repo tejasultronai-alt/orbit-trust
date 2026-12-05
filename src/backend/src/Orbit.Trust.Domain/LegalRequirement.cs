@@ -10,6 +10,7 @@ namespace Orbit.Trust.Domain;
 /// 13 November 2026 (S6(9), S27(1)(d), Rule 4), 13 May 2027 (remaining provisions Rules 3,5-16,22,23).
 /// All effective dates are configurable and traceable to Gazette notifications.
 /// Versioned: previous records preserved when new versions are added.
+/// Scoped to an organization (optional for global requirements).
 /// </summary>
 public class LegalRequirement
 {
@@ -18,6 +19,11 @@ public class LegalRequirement
     /// </summary>
     [Key]
     public Guid Id { get; set; }
+
+    /// <summary>
+    /// Foreign key to Organization (optional — some requirements are global).
+    /// </summary>
+    public Guid? OrganizationId { get; set; }
 
     /// <summary>
     /// Act number, e.g., 'Act 26 of 2023', 'Digital Personal Data Protection Act'.
@@ -86,7 +92,7 @@ public class LegalRequirement
     /// Current review status: 'pending_review', 'verified', 'out_of_date', 'superseded'.
     /// </summary>
     [MaxLength(30)]
-    public string ReviewStatus { get; set; } = "pending_review";
+    public string ReviewStatus { get; set; } = "PENDING_REVIEW";
 
     /// <summary>
     /// UTC when the requirement was last verified for compliance.
@@ -119,6 +125,12 @@ public class LegalRequirement
     public Guid? TenantId { get; set; }
 
     /// <summary>
+    /// Navigation property to Organization.
+    /// </summary>
+    [ForeignKey("OrganizationId")]
+    public virtual Organization? Organization { get; set; }
+
+    /// <summary>
     /// The product this legal requirement applies to.
     /// </summary>
     [ForeignKey("ProductId")]
@@ -130,3 +142,4 @@ public class LegalRequirement
     [ForeignKey("TenantId")]
     public virtual Tenant? Tenant { get; set; }
 }
+

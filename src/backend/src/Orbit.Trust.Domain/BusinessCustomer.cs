@@ -7,6 +7,7 @@ namespace Orbit.Trust.Domain;
 /// <summary>
 /// BusinessCustomer — B2B customer registry for ORBIT TRUST.
 /// Represents a business customer organization that uses ORBIT products.
+/// Scoped to an organization.
 /// </summary>
 public class BusinessCustomer
 {
@@ -15,6 +16,12 @@ public class BusinessCustomer
     /// </summary>
     [Key]
     public Guid Id { get; set; }
+
+    /// <summary>
+    /// Foreign key to Organization.
+    /// </summary>
+    [Required]
+    public Guid OrganizationId { get; set; }
 
     /// <summary>
     /// Legal business name of the customer.
@@ -74,10 +81,15 @@ public class BusinessCustomer
     public string? UdyamNumber { get; set; }
 
     /// <summary>
-    /// The product(s) this customer uses.
+    /// The product(s) this customer uses (product code).
     /// </summary>
     [MaxLength(50)]
     public string? ProductCode { get; set; }
+
+    /// <summary>
+    /// Foreign key to ProductRegistry.
+    /// </summary>
+    public Guid? ProductId { get; set; }
 
     /// <summary>
     /// Date the customer relationship began.
@@ -93,4 +105,16 @@ public class BusinessCustomer
     /// Whether the customer relationship is active.
     /// </summary>
     public bool IsActive { get; set; }
+
+    /// <summary>
+    /// Navigation: The organization.
+    /// </summary>
+    [ForeignKey("OrganizationId")]
+    public virtual Organization? Organization { get; set; }
+
+    /// <summary>
+    /// Navigation: The product.
+    /// </summary>
+    [ForeignKey("ProductId")]
+    public virtual ProductRegistry? Product { get; set; }
 }

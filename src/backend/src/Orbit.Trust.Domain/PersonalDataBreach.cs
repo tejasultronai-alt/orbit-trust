@@ -7,6 +7,7 @@ namespace Orbit.Trust.Domain;
 /// <summary>
 /// PersonalDataBreach — detailed breach record for DPDP Rule 7 compliance.
 /// Links to SecurityIncident but provides breach-specific fields for regulatory notification.
+/// Scoped to an organization.
 /// </summary>
 public class PersonalDataBreach
 {
@@ -17,8 +18,15 @@ public class PersonalDataBreach
     public Guid Id { get; set; }
 
     /// <summary>
+    /// Foreign key to Organization.
+    /// </summary>
+    [Required]
+    public Guid OrganizationId { get; set; }
+
+    /// <summary>
     /// Foreign key to SecurityIncident.
     /// </summary>
+    [Required]
     public Guid SecurityIncidentId { get; set; }
 
     /// <summary>
@@ -161,6 +169,12 @@ public class PersonalDataBreach
     /// Last update timestamp.
     /// </summary>
     public DateTime UpdatedAt { get; set; }
+
+    /// <summary>
+    /// Navigation property to Organization.
+    /// </summary>
+    [ForeignKey("OrganizationId")]
+    public virtual Organization? Organization { get; set; }
 
     /// <summary>
     /// Navigation property to SecurityIncident.

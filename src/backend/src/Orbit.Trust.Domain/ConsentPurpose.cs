@@ -7,6 +7,7 @@ namespace Orbit.Trust.Domain;
 
 /// <summary>
 /// ConsentPurpose — specific processing purpose (e.g., 'invoice-processing').
+/// Scoped to an organization.
 /// </summary>
 public class ConsentPurpose
 {
@@ -15,6 +16,12 @@ public class ConsentPurpose
     /// </summary>
     [Key]
     public Guid Id { get; set; }
+
+    /// <summary>
+    /// Foreign key to Organization.
+    /// </summary>
+    [Required]
+    public Guid OrganizationId { get; set; }
 
     /// <summary>
     /// Purpose name, e.g., 'invoice-processing'.
@@ -57,6 +64,12 @@ public class ConsentPurpose
     /// Timestamp when the purpose was last updated.
     /// </summary>
     public DateTime UpdatedAt { get; set; }
+
+    /// <summary>
+    /// Navigation property to Organization.
+    /// </summary>
+    [ForeignKey("OrganizationId")]
+    public virtual Organization? Organization { get; set; }
 
     /// <summary>
     /// Consent records under this purpose.

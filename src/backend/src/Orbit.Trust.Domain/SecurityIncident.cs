@@ -8,6 +8,7 @@ namespace Orbit.Trust.Domain;
 /// SecurityIncident — security incident and data breach management entity.
 /// Enhancements include breach impact assessment, affected user count, notification tracking,
 /// and Rule 7 compliance workflow with Board notification.
+/// Scoped to an organization.
 /// </summary>
 public class SecurityIncident
 {
@@ -16,6 +17,12 @@ public class SecurityIncident
     /// </summary>
     [Key]
     public Guid Id { get; set; }
+
+    /// <summary>
+    /// Foreign key to Organization.
+    /// </summary>
+    [Required]
+    public Guid OrganizationId { get; set; }
 
     /// <summary>
     /// Unique incident reference code.
@@ -160,6 +167,12 @@ public class SecurityIncident
     /// Foreign key to the operator profile who created the incident record.
     /// </summary>
     public Guid? OperatorId { get; set; }
+
+    /// <summary>
+    /// Navigation property to Organization.
+    /// </summary>
+    [ForeignKey("OrganizationId")]
+    public virtual Organization? Organization { get; set; }
 
     /// <summary>
     /// The product where the incident occurred.

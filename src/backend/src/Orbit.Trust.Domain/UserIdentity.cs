@@ -6,7 +6,8 @@ using System.ComponentModel.DataAnnotations.Schema;
 namespace Orbit.Trust.Domain;
 
 /// <summary>
-/// UserIdentity — human user identity (linked to MunimG identity-access service).
+/// UserIdentity — human user identity (linked to external identity provider).
+/// Users can belong to multiple organizations via OrganizationMembership.
 /// </summary>
 public class UserIdentity
 {
@@ -36,16 +37,10 @@ public class UserIdentity
     public string? ProviderSubjectId { get; set; }
 
     /// <summary>
-    /// JSON array of role names assigned to this user.
+    /// Identity provider name (e.g., "munimg", "google", "microsoft", "github").
     /// </summary>
-    [MaxLength(500)]
-    public string? AssignedRoles { get; set; } // e.g., ["Operator", "TenantAdmin"]
-
-    /// <summary>
-    /// JSON array of permission codes directly granted to this user.
-    /// </summary>
-    [MaxLength(500)]
-    public string? DirectPermissions { get; set; }
+    [MaxLength(50)]
+    public string? ProviderName { get; set; }
 
     /// <summary>
     /// Display name of the user.
@@ -54,13 +49,7 @@ public class UserIdentity
     public string? DisplayName { get; set; }
 
     /// <summary>
-    /// Department or organizational unit.
-    /// </summary>
-    [MaxLength(100)]
-    public string? Department { get; set; }
-
-    /// <summary>
-    /// Is this user account active?
+    /// Is this user account active globally?
     /// </summary>
     [DefaultValue(true)]
     public bool IsActive { get; set; }
@@ -76,17 +65,47 @@ public class UserIdentity
     public DateTime UpdatedAt { get; set; }
 
     /// <summary>
-    /// Consent records where this user is the data principal.
+    /// Last login timestamp.
+    /// </summary>
+    public DateTime? LastLoginAt { get; set; }
+
+    /// <summary>
+    /// Navigation: Organization memberships.
+    /// </summary>
+    public virtual ICollection<OrganizationMembership> Memberships { get; set; } = new List<OrganizationMembership>();
+
+    /// <summary>
+    /// Navigation: Consent records where this user is the data principal.
     /// </summary>
     public virtual ICollection<ConsentRecord> ConsentRecords { get; set; } = new List<ConsentRecord>();
 
     /// <summary>
-    /// Privacy requests initiated by this user.
+    /// Navigation: Privacy requests initiated by this user.
     /// </summary>
     public virtual ICollection<PrivacyRequest> PrivacyRequests { get; set; } = new List<PrivacyRequest>();
 
     /// <summary>
-    /// Grievance cases submitted by this user (nullable, anonymous possible).
+    /// Navigation: Grievance cases submitted by this user.
     /// </summary>
     public virtual ICollection<GrievanceCase>? GrievanceCases { get; set; }
+
+    /// <summary>
+    /// Navigation: Admin audit logs for this user.
+    /// </summary>
+    public virtual ICollection<AdminAuditLog> AdminAuditLogs { get; set; } = new List<AdminAuditLog>();
+
+    /// <summary>
+    /// Navigation: Evidence exports created/approved by this user.
+    /// </summary>
+    public virtual ICollection<EvidenceExport> EvidenceExportsCreated { get; set; } = new List<EvidenceExport>();
+
+    /// <summary>
+    /// Navigation: Evidence exports approved by this user.
+    /// </summary>
+    public virtual ICollection<EvidenceExport> EvidenceExportsApproved { get; set; } = new List<EvidenceExport>();
+
+    /// <summary>
+    /// Navigation: Compliance evidence created by this user.
+    /// </summary>
+    public virtual ICollection<ComplianceEvidence> ComplianceEvidenceCreated { get; set; } = new List<ComplianceEvidence>();
 }

@@ -6,8 +6,9 @@ using System.ComponentModel.DataAnnotations.Schema;
 namespace Orbit.Trust.Domain;
 
 /// <summary>
-/// ProductRegistry — global, cross-tenant product/service identifier.
-/// Each ORBIT product is registered once with a unique code and domain metadata.
+/// ProductRegistry — product/service identifier scoped to an organization.
+/// Each organization can register multiple products independently.
+/// Product codes must be unique within an organization.
 /// </summary>
 public class ProductRegistry
 {
@@ -18,7 +19,14 @@ public class ProductRegistry
     public Guid Id { get; set; }
 
     /// <summary>
+    /// Foreign key to Organization.
+    /// </summary>
+    [Required]
+    public Guid OrganizationId { get; set; }
+
+    /// <summary>
     /// Product code, e.g., 'orbit-insta', 'orbit-relay', 'munimg', 'orbit-smarprint'.
+    /// Unique within the organization.
     /// </summary>
     [Required]
     [MaxLength(50)]
@@ -67,11 +75,6 @@ public class ProductRegistry
     public DateTime UpdatedAt { get; set; }
 
     /// <summary>
-    /// Owner operator ID — links to the individual proprietor's OperatorProfile.
-    /// </summary>
-    public Guid OwnerId { get; set; }
-
-    /// <summary>
     /// Data storage location description (e.g., 'PostgreSQL schema', 'D1 database', 'Cloud storage').
     /// </summary>
     [MaxLength(200)]
@@ -106,4 +109,50 @@ public class ProductRegistry
     /// </summary>
     [MaxLength(10)]
     public string DpdpComplianceStatus { get; set; } = "not_assessed";
+
+    /// <summary>
+    /// Navigation: The organization that owns this product.
+    /// </summary>
+    [ForeignKey("OrganizationId")]
+    public virtual Organization? Organization { get; set; }
+
+    /// <summary>
+    /// Navigation: Service clients for this product.
+    /// </summary>
+    public virtual ICollection<ServiceClient> ServiceClients { get; set; } = new List<ServiceClient>();
+
+    /// <summary>
+    /// Navigation: Processing activities for this product.
+    /// </summary>
+    public virtual ICollection<ProcessingActivity> ProcessingActivities { get; set; } = new List<ProcessingActivity>();
+
+    /// <summary>
+    /// Navigation: Privacy notices for this product.
+    /// </summary>
+    public virtual ICollection<PrivacyNoticeRegistry> PrivacyNotices { get; set; } = new List<PrivacyNoticeRegistry>();
+
+    /// <summary>
+    /// Navigation: Data inventory for this product.
+    /// </summary>
+    public virtual ICollection<DataInventory> DataInventory { get; set; } = new List<DataInventory>();
+
+    /// <summary>
+    /// Navigation: Retention policies for this product.
+    /// </summary>
+    public virtual ICollection<RetentionPolicy> RetentionPolicies { get; set; } = new List<RetentionPolicy>();
+
+    /// <summary>
+    /// Navigation: Security incidents for this product.
+    /// </summary>
+    public virtual ICollection<SecurityIncident> SecurityIncidents { get; set; } = new List<SecurityIncident>();
+
+    /// <summary>
+    /// Navigation: Compliance evidence for this product.
+    /// </summary>
+    public virtual ICollection<ComplianceEvidence> ComplianceEvidence { get; set; } = new List<ComplianceEvidence>();
+
+    /// <summary>
+    /// Navigation: Legal requirements for this product.
+    /// </summary>
+    public virtual ICollection<LegalRequirement> LegalRequirements { get; set; } = new List<LegalRequirement>();
 }

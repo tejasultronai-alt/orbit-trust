@@ -7,6 +7,7 @@ namespace Orbit.Trust.Domain;
 
 /// <summary>
 /// UserRole — many-to-many relationship join entity between UserIdentity and Role.
+/// Scoped to an organization.
 /// </summary>
 public class UserRole
 {
@@ -17,6 +18,12 @@ public class UserRole
     public Guid Id { get; set; }
 
     /// <summary>
+    /// Foreign key to Organization.
+    /// </summary>
+    [Required]
+    public Guid OrganizationId { get; set; }
+
+    /// <summary>
     /// Foreign key to UserIdentity.
     /// </summary>
     public Guid UserId { get; set; }
@@ -25,6 +32,12 @@ public class UserRole
     /// Foreign key to Role.
     /// </summary>
     public Guid RoleId { get; set; }
+
+    /// <summary>
+    /// Navigation property to Organization.
+    /// </summary>
+    [ForeignKey("OrganizationId")]
+    public virtual Organization? Organization { get; set; }
 
     /// <summary>
     /// The user principal.

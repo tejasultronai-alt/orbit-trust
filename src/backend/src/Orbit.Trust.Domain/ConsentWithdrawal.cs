@@ -7,6 +7,7 @@ namespace Orbit.Trust.Domain;
 
 /// <summary>
 /// ConsentWithdrawal — consent withdrawal record.
+/// Scoped to an organization.
 /// </summary>
 public class ConsentWithdrawal
 {
@@ -15,6 +16,12 @@ public class ConsentWithdrawal
     /// </summary>
     [Key]
     public Guid Id { get; set; }
+
+    /// <summary>
+    /// Foreign key to Organization.
+    /// </summary>
+    [Required]
+    public Guid OrganizationId { get; set; }
 
     /// <summary>
     /// The consent record this withdrawal relates to.
@@ -59,6 +66,12 @@ public class ConsentWithdrawal
     /// Timestamp when the withdrawal record was created.
     /// </summary>
     public DateTime CreatedAt { get; set; }
+
+    /// <summary>
+    /// Navigation property to Organization.
+    /// </summary>
+    [ForeignKey("OrganizationId")]
+    public virtual Organization? Organization { get; set; }
 
     /// <summary>
     /// The consent record this withdrawal relates to.

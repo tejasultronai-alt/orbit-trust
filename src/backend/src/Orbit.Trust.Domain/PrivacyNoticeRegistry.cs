@@ -7,6 +7,7 @@ namespace Orbit.Trust.Domain;
 /// <summary>
 /// PrivacyNoticeRegistry — versioned privacy notice management.
 /// Each notice version is immutable once published. Supports multiple products and languages.
+/// Scoped to an organization.
 /// </summary>
 public class PrivacyNoticeRegistry
 {
@@ -15,6 +16,12 @@ public class PrivacyNoticeRegistry
     /// </summary>
     [Key]
     public Guid Id { get; set; }
+
+    /// <summary>
+    /// Foreign key to Organization.
+    /// </summary>
+    [Required]
+    public Guid OrganizationId { get; set; }
 
     /// <summary>
     /// Foreign key to ProductRegistry.
@@ -136,6 +143,12 @@ public class PrivacyNoticeRegistry
     /// Last update timestamp.
     /// </summary>
     public DateTime UpdatedAt { get; set; }
+
+    /// <summary>
+    /// Navigation property to Organization.
+    /// </summary>
+    [ForeignKey("OrganizationId")]
+    public virtual Organization? Organization { get; set; }
 
     /// <summary>
     /// Navigation property to Product.
