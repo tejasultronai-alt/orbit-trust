@@ -152,6 +152,32 @@ public class GovernmentRequest
     public string? DeliveryAcknowledgement { get; set; }
 
     /// <summary>
+    /// Rejection reason if request was rejected.
+    /// </summary>
+    [MaxLength(500)]
+    public string? RejectionReason { get; set; }
+
+    /// <summary>
+    /// Approver operator ID.
+    /// </summary>
+    public Guid? ApprovedBy { get; set; }
+
+    /// <summary>
+    /// Approval timestamp.
+    /// </summary>
+    public DateTime? ApprovedAt { get; set; }
+
+    /// <summary>
+    /// Creation timestamp.
+    /// </summary>
+    public DateTime CreatedAt { get; set; }
+
+    /// <summary>
+    /// Last update timestamp.
+    /// </summary>
+    public DateTime UpdatedAt { get; set; }
+
+    /// <summary>
     /// Foreign key to the product the request relates to.
     /// </summary>
     public Guid? ProductId { get; set; }

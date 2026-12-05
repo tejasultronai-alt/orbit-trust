@@ -14,6 +14,7 @@ using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Models;
 using Orbit.Trust.Infrastructure;
 using Orbit.Trust.Application;
+using Orbit.Trust.Application.Services;
 using Orbit.Trust.Identity;
 using Orbit.Trust.OpenIddict;
 
@@ -178,6 +179,22 @@ builder.Services.AddOpenIddict()
 
 // Add DbContext with scoped lifetime
 builder.Services.AddScoped<OrbitTrustDbContext>();
+
+// Register Phase 9 Application Services
+builder.Services.AddScoped<IOperatorProfileService, OperatorProfileService>();
+builder.Services.AddScoped<IProcessingActivityService, ProcessingActivityService>();
+builder.Services.AddScoped<IPrivacyNoticeRegistryService, PrivacyNoticeRegistryService>();
+builder.Services.AddScoped<IConsentLedgerService, ConsentLedgerService>();
+builder.Services.AddScoped<IDataPrincipalRequestService, DataPrincipalRequestService>();
+builder.Services.AddScoped<IBusinessCustomerService, BusinessCustomerService>();
+builder.Services.AddScoped<IDataProcessingAgreementService, DataProcessingAgreementService>();
+builder.Services.AddScoped<ISubprocessorRegistryService, SubprocessorRegistryService>();
+builder.Services.AddScoped<ISecurityIncidentService, SecurityIncidentService>();
+builder.Services.AddScoped<IGovernmentRequestService, GovernmentRequestService>();
+builder.Services.AddScoped<ILegalRequirementService, LegalRequirementService>();
+builder.Services.AddScoped<IComplianceEvidenceService, ComplianceEvidenceService>();
+builder.Services.AddScoped<IAdminAuditLogService, AdminAuditLogService>();
+builder.Services.AddScoped<IRetentionPolicyService, RetentionPolicyService>();
 
 // Configure authorization policies
 builder.Services.AddAuthorization(options =>

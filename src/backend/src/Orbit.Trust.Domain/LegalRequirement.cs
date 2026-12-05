@@ -99,6 +99,16 @@ public class LegalRequirement
     public bool IsHistorical { get; set; }
 
     /// <summary>
+    /// Creation timestamp.
+    /// </summary>
+    public DateTime CreatedAt { get; set; }
+
+    /// <summary>
+    /// Last update timestamp.
+    /// </summary>
+    public DateTime UpdatedAt { get; set; }
+
+    /// <summary>
     /// Foreign key to the product this requirement applies to (optional — some apply across all products).
     /// </summary>
     public Guid? ProductId { get; set; }

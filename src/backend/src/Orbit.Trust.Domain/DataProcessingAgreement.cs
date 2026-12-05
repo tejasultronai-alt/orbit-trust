@@ -107,6 +107,16 @@ public class DataProcessingAgreement
     public DateTime? LastReviewedDate { get; set; }
 
     /// <summary>
+    /// Creation timestamp.
+    /// </summary>
+    public DateTime CreatedAt { get; set; }
+
+    /// <summary>
+    /// Last update timestamp.
+    /// </summary>
+    public DateTime UpdatedAt { get; set; }
+
+    /// <summary>
     /// Foreign key to Tenant.
     /// </summary>
     public Guid? TenantId { get; set; }

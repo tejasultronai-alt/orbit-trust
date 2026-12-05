@@ -78,6 +78,11 @@ public class ComplianceEvidence
     public DateTime? OverdueDate { get; set; }
 
     /// <summary>
+    /// Last update timestamp.
+    /// </summary>
+    public DateTime UpdatedAt { get; set; }
+
+    /// <summary>
     /// Summary of the evidence content or reference.
     /// </summary>
     [MaxLength(500)]

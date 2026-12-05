@@ -8,6 +8,12 @@
 
   <ItemGroup>
     <PackageReference Include="MediatR" Version="12.2.0" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore" Version="10.0.15" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Orbit.Trust.Domain\Orbit.Trust.Domain.csproj" />
+    <ProjectReference Include="..\Orbit.Trust.Infrastructure\Orbit.Trust.Infrastructure.csproj" />
   </ItemGroup>
 
 </Project>
