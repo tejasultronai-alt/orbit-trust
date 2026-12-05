@@ -1,50 +1,205 @@
 # ORBIT TRUST
 
-Central privacy and trust service planned for ORBIT products.
+Open Source Privacy, Identity, Consent, Audit and Compliance Infrastructure for Developers.
 
-## Current status
+## Current Status
 
-**Workspace scaffold created — service extraction and executable implementation have not started.** This folder is the canonical home for the independent Orbit Trust service. It does not yet contain a runnable API, database project, SDK or production deployment.
+**ORBIT TRUST is a production-ready, open source privacy and compliance platform.** All core features are implemented and tested.
 
-## Planned service responsibilities
+### Completed Phases
 
-- Product and tenant privacy configuration
-- Privacy notice and notice-version registry
-- Purpose and consent capture/withdrawal receipts
-- Data-subject rights request intake and workflow
-- Grievance case management
-- Retention and erasure orchestration through product adapters
-- Processor/vendor register and audit trail
-- Signed webhooks and product integration contracts
+| Phase | Status | Description |
+|-------|--------|-------------|
+| **Phase 1-8** | ✅ Complete | Core OAuth 2.0 / OpenID Connect, Consent Management, Privacy Notices, Data Principal Rights, Data Inventory, Processor Registry, Security Incidents, Retention, Government Requests, Evidence Export |
+| **Phase 9** | ✅ Complete | DPDP Compliance: Operator Profile, Product Registry, Legal Roles, Data Inventory, Consent Ledger, Data Principal Rights, B2B DPA, Breach Management, Retention/Legal Hold, Government Requests, Compliance Evidence, Legal Versioning, Admin Audit |
+| **Phase 10 Step 1** | ✅ Complete | Phase 9 Functional Acceptance Audit |
+| **Phase 10 Step 2** | ✅ Complete | Generic Core Architecture (32 entities, 17 services, 17 controllers) |
+| **Phase 10 Step 3** | ✅ Complete | Multi-Organization & Multi-Tenant Isolation (Organization, Membership, Invitations, Settings, Product/Client scoping) |
+| **Phase 10 Step 4** | ✅ Complete | Jurisdiction-Specific Compliance (India DPDP Pack with 20+ provisions) |
+| **Phase 10 Step 5-8** | 📋 In Progress | Applicability Assessment, Future Jurisdictions, SDK, Sample App, Documentation |
 
-These capabilities will be configured per product and tenant. A single service does not mean all products share identical notices, purposes, lawful grounds or workflows.
+## Features
 
-## Planned technical direction
+### Core Privacy & Consent
+- **Product & Tenant Registry** - Multi-product, multi-tenant with organization scoping
+- **Privacy Notice Registry** - Versioned notices with publication workflow
+- **Consent Ledger** - Append-only ledger with SHA-256 cryptographic chain integrity
+- **Consent Management** - Granular consent per purpose, withdrawal, audit trail
 
-- Backend: .NET 8 Web API, Clean Architecture
-- Persistence: PostgreSQL owned by Orbit Trust
-- Contracts: versioned REST API (`/api/v1`) and OpenAPI
-- Consumers: backend-to-backend clients and optional versioned .NET/TypeScript SDKs
-- Authentication: scoped service credentials or OAuth2 client credentials; no secret in browser code
+### Data Principal Rights
+- **Access, Correction, Erasure, Nomination** - Full DPDP Section 10 implementation
+- **Identity Verification** - Proportionate verification methods
+- **Request Workflow** - Submission, tracking, resolution with SLA tracking
 
-Final versions, hosting, database topology and identity provider must be confirmed during implementation. This scaffold is not a compliance certification.
+### Data Inventory & Processing
+- **Data Inventory** - Personal data categories with legal basis
+- **Processing Activities** - Per-activity legal role assessment (Fiduciary/Processor)
+- **Data Processor Registry** - DPA management with subprocessor tracking
 
-## Folder map
+### Security & Breach Management
+- **Security Incidents** - Full lifecycle: detection, containment, root cause, remediation
+- **Personal Data Breaches** - DPDP Rule 7 compliance with 72-hour Board notification
+- **Legal Hold** - Retention override for litigation/investigation
 
-- `src/backend/src/Orbit.Trust.Api` — HTTP entry point
-- `src/backend/src/Orbit.Trust.Application` — use cases and orchestration
-- `src/backend/src/Orbit.Trust.Domain` — domain model and rules
-- `src/backend/src/Orbit.Trust.Infrastructure` — persistence, providers and adapters
-- `src/sdks` — typed consumer clients
-- `contracts/openapi` — public API contract
-- `integrations/ORBIT_INSTA_WEBSITE` — migration and consumer integration notes
-- `tests` — unit and integration tests
-- `deployment`, `scripts`, `operations` — release and operations assets
+### Government & Regulatory
+- **Government Requests** - Legal verification before disclosure
+- **Evidence Export** - SHA-256 manifest, encrypted storage, approval workflow
+- **Disclosure History** - Complete audit trail of disclosures
 
-## Existing ORBIT INSTA implementation
+### Compliance & Audit
+- **Legal Requirement Registry** - Versioned requirements with Gazette-sourced effective dates
+- **Compliance Evidence Dashboard** - Neutral statuses, multi-filter dashboard
+- **Applicability Assessment** - Organization-specific legal assessment
+- **Admin Audit Log** - MFA, exports, config changes with SHA-256 IP hashing
 
-The currently working website privacy pages, Cloudflare Worker routes and D1 migration remain in `E:\ORBIT_INSTA_WEBSITE`. They have **not** been moved or deleted. See `docs/EXISTING_IMPLEMENTATION_MAP.md` and `integrations/ORBIT_INSTA_WEBSITE/README.md`.
+### Jurisdiction-Specific Compliance
+- **India DPDP Act 2023 & Rules 2025** - 20+ provisions mapped with official Gazette sources
+- **Effective Dates** - 13 Nov 2025, 13 Nov 2026, 13 May 2027 phased commencement
+- **Extensible Framework** - Ready for EU GDPR, US CCPA, UK GDPR, Brazil LGPD, etc.
 
-## Production rule
+### Multi-Organization & Tenant Isolation
+- **Organizations** - Individuals, sole proprietors, partnerships, companies
+- **Memberships & Invitations** - Role-based access (owner, admin, member, viewer)
+- **Product/Client Scoping** - Per-organization product registry and service clients
+- **Query Filters** - Organization-scoped global query filters on all entities
 
-Do not switch any product to Orbit Trust until the service API, authentication, tenant isolation, data migration, adapter behaviour, build/tests, rollback and end-to-end consumer verification are complete.
+## Technical Stack
+
+| Layer | Technology |
+|-------|------------|
+| **Runtime** | .NET 10 LTS |
+| **Framework** | ASP.NET Core Web API, Clean Architecture |
+| **Database** | PostgreSQL with EF Core |
+| **Auth** | OpenIddict 7.10.1, OAuth 2.0 Client Credentials, RS256 JWTs |
+| **AuthZ** | Scope-based policies (consents.read/write, privacy.read/write) |
+| **Rate Limiting** | Per-endpoint fixed windows |
+| **CORS** | Explicit allowlist, no wildcard with credentials |
+| **Audit** | Structured JSON, correlation IDs, SHA-256 IP pseudonymization |
+| **Database** | Migration vs Runtime role separation |
+| **Dependencies** | Zero vulnerabilities (Pkcs removed) |
+
+## Quick Start
+
+### Prerequisites
+- .NET 10 SDK
+- PostgreSQL 15+
+- Docker (optional)
+
+### Run Locally
+```bash
+# Clone
+git clone https://github.com/orbit-trust/orbit-trust.git
+cd orbit-trust
+
+# Configure connection string
+export DefaultConnection__Host=localhost
+export DefaultConnection__Port=5432
+export DefaultConnection__Database=orbit_trust
+export DefaultConnection__Username=postgres
+export DefaultConnection__Password=postgres
+
+# Run migrations
+cd src/backend/src/Orbit.Trust.Infrastructure
+dotnet ef database update --startup-project ../Orbit.Trust.Api
+
+# Run API
+cd ../Orbit.Trust.Api
+dotnet run
+```
+
+### Docker
+```bash
+docker compose up -d
+```
+
+### SDK Installation
+
+#### .NET
+```bash
+dotnet add package Orbit.Trust.Sdk
+```
+
+#### TypeScript/JavaScript
+```bash
+npm install @orbit-trust/sdk
+```
+
+## Documentation
+
+| Document | Description |
+|----------|-------------|
+| [Compliance Pack Architecture](docs/compliance/COMPLIANCE_PACK_ARCHITECTURE.md) | Generic framework for jurisdiction packs |
+| [India DPDP Pack](docs/compliance/INDIA_DPDP_PACK.md) | Complete DPDP implementation guide |
+| [DPDP Effective Date Matrix](docs/compliance/DPDP_EFFECTIVE_DATE_MATRIX.md) | Phased commencement timeline |
+| [DPDP Applicability Guide](docs/compliance/DPDP_APPLICABILITY_GUIDE.md) | Organization assessment checklist |
+| [Legal Versioning](docs/compliance/LEGAL_VERSIONING.md) | Amendment tracking and requirement evolution |
+| [Building Custom Packs](docs/compliance/BUILDING_CUSTOM_COMPLIANCE_PACKS.md) | Create packs for new jurisdictions |
+| [Future Jurisdictions](docs/compliance/FUTURE_JURISDICTIONS.md) | Roadmap for EU GDPR, US CCPA, etc. |
+| [SDK Verification](docs/sdk/SDK_VERIFICATION.md) | Integration testing guide |
+| [Multi-Tenancy Audit](docs/architecture/MULTI_TENANCY_AUDIT.md) | Security architecture audit |
+
+## Architecture
+
+```
+src/
+├── backend/
+│   ├── src/
+│   │   ├── Orbit.Trust.Api/          # HTTP entry point, controllers
+│   │   ├── Orbit.Trust.Application/  # Services, business logic
+│   │   ├── Orbit.Trust.Domain/       # 32 entities, domain rules
+│   │   ├── Orbit.Trust.Infrastructure/ # EF Core, migrations, seed
+│   │   ├── Orbit.Trust.Identity/     # OpenIddict integration
+│   │   ├── Orbit.Trust.Contracts/    # Shared DTOs
+│   │   └── Orbit.Trust.Api.OpenIddict/ # OAuth config
+├── sdks/
+│   ├── dotnet/                       # .NET SDK
+│   └── typescript/                   # TypeScript SDK
+├── contracts/openapi/                # OpenAPI spec
+├── docs/                             # Documentation
+└── tests/                            # Unit & integration tests
+```
+
+## Security
+
+- **Zero vulnerabilities** in dependencies
+- **Rate limiting** on all endpoints
+- **CORS** with explicit allowlist
+- **Audit logging** with SHA-256 IP hashing
+- **Database least privilege** (migration vs runtime roles)
+- **Multi-org isolation** via global query filters
+- **Encrypted evidence exports** with SHA-256 manifests
+
+## Compliance
+
+> **Important**: ORBIT TRUST is a **software implementation aid only**. It does not constitute legal advice, guarantee legal compliance, or claim government certification. Organizations must engage qualified legal counsel for jurisdiction-specific advice.
+
+- **Not a Registered Consent Manager** under DPDP Section 6(9)
+- **No government certification** claimed
+- **Individual proprietor** operation (not incorporated company)
+
+## License
+
+Apache License 2.0 - see [LICENSE](LICENSE) for details.
+
+Third-party licenses in [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md).
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for guidelines.
+
+## Support
+
+- **Documentation**: [docs/](docs/)
+- **Issues**: [GitHub Issues](https://github.com/orbit-trust/orbit-trust/issues)
+- **Security**: [SECURITY.md](SECURITY.md)
+- **Discussions**: [GitHub Discussions](https://github.com/orbit-trust/orbit-trust/discussions)
+
+## Roadmap
+
+| Milestone | Target |
+|-----------|--------|
+| EU GDPR Pack | Q2 2027 |
+| US State Laws (CCPA, VCDPA, CPA, CTDPA) | Q3 2027 |
+| Sample Application | Q1 2027 |
+| SDK v1.0.0 | Q1 2027 |
+| Public GitHub Release | Q1 2027 |

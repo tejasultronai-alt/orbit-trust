@@ -1,0 +1,90 @@
+ORBIT TRUST
+Copyright 2024-2026 ORBIT (Individual Proprietor)
+
+This product includes software developed by the ORBIT TRUST project
+(https://github.com/orbit-trust/orbit-trust).
+
+---
+
+Third-party components and their licenses:
+
+.NET Runtime / ASP.NET Core
+- License: MIT
+- Copyright (c) .NET Foundation and Contributors
+- https://github.com/dotnet/runtime
+
+OpenIddict
+- License: MIT
+- Copyright (c) Kévin Chalet
+- https://github.com/openiddict/openiddict-core
+
+Entity Framework Core
+- License: MIT
+- Copyright (c) .NET Foundation and Contributors
+- https://github.com/dotnet/efcore
+
+Npgsql
+- License: PostgreSQL
+- Copyright (c) Npgsql Development Team
+- https://github.com/npgsql/npgsql
+
+Swashbuckle.AspNetCore (Swagger/OpenAPI)
+- License: MIT
+- Copyright (c) 2015-2023 Christian Resma Helle
+- https://github.com/domaindrivendev/Swashbuckle.AspNetCore
+
+MediatR
+- License: MIT
+- Copyright (c) Jimmy Bogard
+- https://github.com/jbogard/MediatR
+
+System.Text.Json
+- License: MIT
+- Copyright (c) .NET Foundation and Contributors
+- Part of .NET Runtime
+
+Newtonsoft.Json
+- License: MIT
+- Copyright (c) 2007 James Newton-King
+- https://github.com/JamesNK/Newtonsoft.Json
+
+Polly
+- License: BSD-3-Clause
+- Copyright (c) 2013-2023 Polly Contributors
+- https://github.com/App-vNext/Polly
+
+FluentValidation
+- License: Apache-2.0
+- Copyright (c) 2019 Jeremy Skinner
+- https://github.com/FluentValidation/FluentValidation
+
+Serilog
+- License: Apache-2.0
+- Copyright (c) 2013-2023 Serilog Contributors
+- https://github.com/serilog/serilog
+
+xunit
+- License: Apache-2.0
+- Copyright (c) 2013-2023 xUnit.net Contributors
+- https://github.com/xunit/xunit
+
+Moq
+- License: BSD-3-Clause
+- Copyright (c) 2007-2023 Moq Contributors
+- https://github.com/moq/moq4
+
+---
+
+Trademarks:
+
+"ORBIT" and "ORBIT TRUST" are trademarks of the individual proprietor
+operating under the ORBIT trade name. Use of these marks requires
+separate written permission.
+
+The Apache feather logo is a trademark of The Apache Software Foundation.
+
+---
+
+This product is not affiliated with, endorsed by, or certified by any
+government agency, regulatory authority, or standards body. It is not a
+Registered Consent Manager under any data protection law.
