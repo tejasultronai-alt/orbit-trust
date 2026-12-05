@@ -159,15 +159,20 @@ src/
 └── tests/                            # Unit & integration tests
 ```
 
-## Security
+## Security & Supply Chain
 
-- **Zero vulnerabilities** in dependencies
+- **Zero vulnerabilities** in dependencies (verified weekly)
 - **Rate limiting** on all endpoints
 - **CORS** with explicit allowlist
 - **Audit logging** with SHA-256 IP hashing
 - **Database least privilege** (migration vs runtime roles)
 - **Multi-org isolation** via global query filters
 - **Encrypted evidence exports** with SHA-256 manifests
+- **SBOM Generation** (SPDX 2.3 + CycloneDX 1.6)
+- **Reproducible Builds** (bit-for-bit verified)
+- **SLSA Level 3 Provenance** (GitHub Actions + Cosign)
+- **Signed Artifacts** (Cosign keyless signing)
+- **Dependency Policy** (security-first, licensed-audited)
 
 ## Compliance
 
@@ -176,6 +181,44 @@ src/
 - **Not a Registered Consent Manager** under DPDP Section 6(9)
 - **No government certification** claimed
 - **Individual proprietor** operation (not incorporated company)
+
+## Software Supply Chain Transparency
+
+ORBIT TRUST provides full supply chain transparency:
+
+| Artifact | Format | Verification |
+|----------|--------|--------------|
+| **SBOM (.NET)** | SPDX 2.3 / CycloneDX | `docs/supply-chain/sbom/dotnet-sbom.spdx.json` |
+| **SBOM (Docker)** | SPDX 2.3 / CycloneDX | `docs/supply-chain/sbom/docker-sbom.cdx.json` |
+| **Provenance** | SLSA v1.0 (in-toto) | GitHub Release assets |
+| **Signatures** | Cosign keyless | `.sig` files on artifacts |
+| **Reproducible Builds** | Verified | Bit-for-bit reproducible |
+| **Vulnerability Scans** | Weekly | 0 vulnerabilities |
+| **License Compliance** | 100% Apache-2.0 compatible | `THIRD_PARTY_LICENSES.md` |
+
+### Verify Release Artifacts
+
+```bash
+# Verify signatures
+cosign verify-blob Orbit.Trust.Api.dll \
+  --signature Orbit.Trust.Api.dll.sig \
+  --certificate-identity-regexp "https://github.com/orbit-trust/orbit-trust/.github/workflows/.*" \
+  --certificate-oidc-issuer "https://token.actions.githubusercontent.com"
+
+# Verify hashes
+sha256sum -c <<EOF
+abc123...  Orbit.Trust.Api.dll
+def456...  Orbit.Trust.Sdk.dll
+ghi789...  sbom.spdx.json
+EOF
+
+# Verify SLSA provenance
+slsa-verifier verify-artifact \
+  --provenance-path provenance.intoto.jsonl \
+  --source-uri github.com/orbit-trust/orbit-trust \
+  --source-tag v1.0.0 \
+  artifact Orbit.Trust.Api.dll
+```
 
 ## License
 
