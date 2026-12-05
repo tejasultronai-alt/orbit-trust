@@ -1,0 +1,71 @@
+services:
+  # PostgreSQL database
+  postgres:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: munimg
+      POSTGRES_PASSWORD_FILE: /run/secrets/db_password
+      POSTGRES_DB: orbit_trust
+    ports:
+      - "5433:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U munimg -d orbit_trust"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    networks:
+      - orbittrust-network
+
+  # ORBIT Trust API
+  api:
+    build:
+      context: .
+      dockerfile: src/backend/Dockerfile
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      - ASPNETCORE_ENVIRONMENT=${ASPNETCORE_ENVIRONMENT:-Production}
+      - ASPNETCORE_URLS=http://+:8080
+      - DefaultConnection__Host=postgres
+      - DefaultConnection__Port=5432
+      - DefaultConnection__Database=orbit_trust
+      - DefaultConnection__Username=munimg
+      - DefaultConnection__Password_FILE=/run/secrets/db_password
+      # OpenIddict production certificate settings
+      - OPENIDDICT_SIGNING_CERT_PATH=/app/certs/signing.pfx
+      - OPENIDDICT_ENCRYPTION_CERT_PATH=/app/certs/encryption.pfx
+      - OPENIDDICT_CERT_PASSWORD_FILE=/run/secrets/openiddict_cert_password
+    ports:
+      - "8080:8080"
+    volumes:
+      - ./certs:/app/certs:ro
+    secrets:
+      - openiddict_cert_password
+      - db_password
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 20s
+    networks:
+      - orbittrust-network
+
+volumes:
+  postgres_data:
+
+secrets:
+  openiddict_cert_password:
+    file: ./secrets/openiddict_cert_password.txt
+  db_password:
+    file: ./secrets/db_password.txt
+
+networks:
+  orbittrust-network:
+    driver: bridge

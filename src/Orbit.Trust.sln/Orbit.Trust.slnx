@@ -1,0 +1,9 @@
+<Solution>
+  <Project Path="../backend/src/Orbit.Trust.Api/Orbit.Trust.Api.csproj" />
+  <Project Path="../backend/src/Orbit.Trust.Application/Orbit.Trust.Application.csproj" />
+  <Project Path="../backend/src/Orbit.Trust.Contracts/Orbit.Trust.Contracts.csproj" />
+  <Project Path="../backend/src/Orbit.Trust.Domain/Orbit.Trust.Domain.csproj" />
+  <Project Path="../backend/src/Orbit.Trust.Identity/Orbit.Trust.Identity.csproj" />
+  <Project Path="../backend/src/Orbit.Trust.Infrastructure/Orbit.Trust.Infrastructure.csproj" />
+  <Project Path="../sdks/dotnet/Orbit.Trust.Sdk/Orbit.Trust.Sdk.csproj" />
+</Solution>
