@@ -114,7 +114,15 @@ public class ConsentRecord
     /// <summary>
     /// Indicates whether the consent is currently active (not withdrawn).
     /// </summary>
-    public bool IsActive => WithdrawnAt == null;
+    public bool IsActive { get; private set; } = true;
+
+    /// <summary>
+    /// Updates the active status based on withdrawal status.
+    /// </summary>
+    public void UpdateActiveStatus()
+    {
+        IsActive = WithdrawnAt == null;
+    }
 
     /// <summary>
     /// Timestamp when the consent record was created.

@@ -58,6 +58,9 @@ namespace Orbit.Trust.Infrastructure.Migrations
                     b.Property<Guid?>("OperatorId")
                         .HasColumnType("uuid");
 
+                    b.Property<Guid>("OrganizationId")
+                        .HasColumnType("uuid");
+
                     b.Property<Guid?>("ProductId")
                         .HasColumnType("uuid");
 
@@ -75,17 +78,24 @@ namespace Orbit.Trust.Infrastructure.Migrations
                         .HasMaxLength(500)
                         .HasColumnType("character varying(500)");
 
+                    b.Property<Guid?>("UserIdentityId")
+                        .HasColumnType("uuid");
+
                     b.HasKey("Id");
 
                     b.HasIndex("ActionTime");
 
                     b.HasIndex("CustomerId");
 
+                    b.HasIndex("OrganizationId");
+
                     b.HasIndex("ProductId");
 
                     b.HasIndex("TenantId");
 
-                    b.HasIndex("OperatorId", "ActionType");
+                    b.HasIndex("UserIdentityId");
+
+                    b.HasIndex("OperatorId", "ActionType", "OrganizationId");
 
                     b.ToTable("admin_audit_logs", (string)null);
                 });
@@ -108,7 +118,12 @@ namespace Orbit.Trust.Infrastructure.Migrations
                         .HasColumnType("timestamp with time zone");
 
                     b.Property<bool>("IsActive")
-                        .HasColumnType("boolean");
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(true);
+
+                    b.Property<Guid>("OrganizationId")
+                        .HasColumnType("uuid");
 
                     b.Property<string>("ProductCode")
                         .HasMaxLength(50)
@@ -133,13 +148,94 @@ namespace Orbit.Trust.Infrastructure.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("OrganizationId");
+
                     b.HasIndex("ProductId");
 
                     b.HasIndex("TenantId");
 
-                    b.HasIndex("ClientId", "ProductCode");
+                    b.HasIndex("ClientId", "OrganizationId")
+                        .IsUnique();
 
                     b.ToTable("api_client_credentials", (string)null);
+                });
+
+            modelBuilder.Entity("Orbit.Trust.Domain.ApplicabilityAssessment", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("AssessedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("AssessedBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("AssessmentResult")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasDefaultValue("PENDING_ASSESSMENT");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("ExemptionsClaimed")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<string>("FactorsConsidered")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)");
+
+                    b.Property<string>("LegalBasis")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<Guid>("LegalRequirementId")
+                        .HasColumnType("uuid");
+
+                    b.Property<bool>("LegalReviewCompleted")
+                        .HasColumnType("boolean");
+
+                    b.Property<DateTime?>("LegalReviewedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("LegalReviewedBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("NextReviewDue")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("OrganizationId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("ProcessingActivityId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("ProductId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Reason")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("LegalRequirementId");
+
+                    b.HasIndex("OrganizationId");
+
+                    b.HasIndex("ProcessingActivityId");
+
+                    b.HasIndex("ProductId");
+
+                    b.ToTable("applicability_assessments", (string)null);
                 });
 
             modelBuilder.Entity("Orbit.Trust.Domain.BusinessCustomer", b =>
@@ -182,6 +278,9 @@ namespace Orbit.Trust.Infrastructure.Migrations
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)");
 
+                    b.Property<Guid>("OrganizationId")
+                        .HasColumnType("uuid");
+
                     b.Property<string>("PrimaryContact")
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)");
@@ -189,6 +288,9 @@ namespace Orbit.Trust.Infrastructure.Migrations
                     b.Property<string>("ProductCode")
                         .HasMaxLength(50)
                         .HasColumnType("character varying(50)");
+
+                    b.Property<Guid?>("ProductId")
+                        .HasColumnType("uuid");
 
                     b.Property<string>("TradeName")
                         .HasMaxLength(200)
@@ -203,7 +305,11 @@ namespace Orbit.Trust.Infrastructure.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("LegalName", "Country")
+                    b.HasIndex("OrganizationId");
+
+                    b.HasIndex("ProductId");
+
+                    b.HasIndex("LegalName", "Country", "OrganizationId")
                         .IsUnique();
 
                     b.ToTable("business_customers", (string)null);
@@ -249,10 +355,16 @@ namespace Orbit.Trust.Infrastructure.Migrations
                     b.Property<Guid?>("OperatorId")
                         .HasColumnType("uuid");
 
+                    b.Property<Guid>("OrganizationId")
+                        .HasColumnType("uuid");
+
                     b.Property<DateTime?>("OverdueDate")
                         .HasColumnType("timestamp with time zone");
 
                     b.Property<Guid?>("ProductId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("ProductRegistryId")
                         .HasColumnType("uuid");
 
                     b.Property<string>("Sha256Hash")
@@ -269,6 +381,12 @@ namespace Orbit.Trust.Infrastructure.Migrations
                     b.Property<Guid?>("TenantId")
                         .HasColumnType("uuid");
 
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("UserIdentityId")
+                        .HasColumnType("uuid");
+
                     b.HasKey("Id");
 
                     b.HasIndex("CustomerId");
@@ -278,11 +396,272 @@ namespace Orbit.Trust.Infrastructure.Migrations
 
                     b.HasIndex("OperatorId");
 
+                    b.HasIndex("OrganizationId");
+
+                    b.HasIndex("ProductRegistryId");
+
                     b.HasIndex("TenantId");
 
-                    b.HasIndex("ProductId", "TenantId", "Status");
+                    b.HasIndex("UserIdentityId");
+
+                    b.HasIndex("ProductId", "TenantId", "Status", "OrganizationId");
 
                     b.ToTable("compliance_evidence", (string)null);
+                });
+
+            modelBuilder.Entity("Orbit.Trust.Domain.ComplianceEvidenceRequirement", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("CollectionFrequency")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<string>("EvidenceType")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
+                    b.Property<string>("ExpectedFormat")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<string>("GenerationEndpoint")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<bool>("IsAutoGeneratable")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false);
+
+                    b.Property<bool>("IsMandatory")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(true);
+
+                    b.Property<Guid>("LegalRequirementId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("RetentionPeriod")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("LegalRequirementId");
+
+                    b.ToTable("compliance_evidence_requirements", (string)null);
+                });
+
+            modelBuilder.Entity("Orbit.Trust.Domain.ComplianceMapping", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("ApiEndpoint")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("EvidenceType")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<string>("ImplementationNotes")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<string>("ImplementationStatus")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasDefaultValue("not_implemented");
+
+                    b.Property<DateTime?>("ImplementedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("LegalRequirementId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("OperationalProcess")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<Guid?>("OrganizationId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("SoftwareCapability")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("VerificationStatus")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasDefaultValue("not_verified");
+
+                    b.Property<DateTime?>("VerifiedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("VerifiedBy")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("LegalRequirementId");
+
+                    b.HasIndex("OrganizationId");
+
+                    b.ToTable("compliance_mappings", (string)null);
+                });
+
+            modelBuilder.Entity("Orbit.Trust.Domain.CompliancePack", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<bool>("IsCorePack")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false);
+
+                    b.Property<bool>("IsEnabled")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false);
+
+                    b.Property<Guid>("JurisdictionId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("License")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<string>("Maintainer")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<string>("MinimumOrbitTrustVersion")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<string>("SourceUrl")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Version")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("JurisdictionId");
+
+                    b.ToTable("compliance_packs", (string)null);
+                });
+
+            modelBuilder.Entity("Orbit.Trust.Domain.ComplianceReviewHistory", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Findings")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)");
+
+                    b.Property<string>("GapsIdentified")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)");
+
+                    b.Property<Guid>("LegalRequirementId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("NewStatus")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)");
+
+                    b.Property<DateTime?>("NextReviewDue")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("OrganizationId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("PreviousStatus")
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)");
+
+                    b.Property<string>("RemediationActions")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)");
+
+                    b.Property<string>("ReviewType")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)");
+
+                    b.Property<DateTime>("ReviewedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("ReviewedBy")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("LegalRequirementId");
+
+                    b.HasIndex("OrganizationId");
+
+                    b.ToTable("compliance_review_history", (string)null);
                 });
 
             modelBuilder.Entity("Orbit.Trust.Domain.ConsentEvent", b =>
@@ -310,6 +689,9 @@ namespace Orbit.Trust.Infrastructure.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)");
 
+                    b.Property<Guid>("OrganizationId")
+                        .HasColumnType("uuid");
+
                     b.Property<DateTime>("RecordedAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -323,6 +705,8 @@ namespace Orbit.Trust.Infrastructure.Migrations
                         .HasColumnType("character varying(64)");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("OrganizationId");
 
                     b.HasIndex("ConsentRecordId", "EventType", "RecordedAt");
 
@@ -432,7 +816,7 @@ namespace Orbit.Trust.Infrastructure.Migrations
 
                     b.HasIndex("TenantId");
 
-                    b.HasIndex("ProductId", "DataPrincipalId", "ProcessingActivityId", "EventTimestamp");
+                    b.HasIndex("ProductId", "DataPrincipalId", "ProcessingActivityId", "EventTimestamp", "OrganizationId");
 
                     b.ToTable("consent_ledger", (string)null);
                 });
@@ -472,11 +856,16 @@ namespace Orbit.Trust.Infrastructure.Migrations
                         .HasColumnType("timestamp with time zone");
 
                     b.Property<bool>("IsCurrent")
-                        .HasColumnType("boolean");
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(true);
 
                     b.Property<string>("LawfulBases")
                         .HasMaxLength(500)
                         .HasColumnType("character varying(500)");
+
+                    b.Property<Guid>("OrganizationId")
+                        .HasColumnType("uuid");
 
                     b.Property<string>("ProcessingPurposes")
                         .HasMaxLength(500)
@@ -486,6 +875,9 @@ namespace Orbit.Trust.Infrastructure.Migrations
                         .IsRequired()
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)");
+
+                    b.Property<Guid?>("ProductId")
+                        .HasColumnType("uuid");
 
                     b.Property<Guid?>("TenantId")
                         .HasColumnType("uuid");
@@ -500,7 +892,13 @@ namespace Orbit.Trust.Infrastructure.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("ProductCode", "Version", "TenantId")
+                    b.HasIndex("OrganizationId");
+
+                    b.HasIndex("ProductId");
+
+                    b.HasIndex("TenantId");
+
+                    b.HasIndex("ProductCode", "Version", "TenantId", "OrganizationId")
                         .IsUnique();
 
                     b.ToTable("consent_notices", (string)null);
@@ -523,7 +921,9 @@ namespace Orbit.Trust.Infrastructure.Migrations
                         .HasColumnType("character varying(500)");
 
                     b.Property<bool>("IsActive")
-                        .HasColumnType("boolean");
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(true);
 
                     b.Property<bool>("IsConsent")
                         .HasColumnType("boolean");
@@ -538,12 +938,17 @@ namespace Orbit.Trust.Infrastructure.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)");
 
+                    b.Property<Guid>("OrganizationId")
+                        .HasColumnType("uuid");
+
                     b.Property<DateTime>("UpdatedAt")
                         .HasColumnType("timestamp with time zone");
 
                     b.HasKey("Id");
 
                     b.HasIndex("ConsentNoticeId");
+
+                    b.HasIndex("OrganizationId");
 
                     b.ToTable("consent_purposes", (string)null);
                 });
@@ -564,6 +969,9 @@ namespace Orbit.Trust.Infrastructure.Migrations
                         .HasMaxLength(20)
                         .HasColumnType("character varying(20)");
 
+                    b.Property<Guid?>("ConsentNoticeId")
+                        .HasColumnType("uuid");
+
                     b.Property<Guid?>("ConsentPurposeId")
                         .HasColumnType("uuid");
 
@@ -578,6 +986,11 @@ namespace Orbit.Trust.Infrastructure.Migrations
                         .HasMaxLength(64)
                         .HasColumnType("character varying(64)");
 
+                    b.Property<bool>("IsActive")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(true);
+
                     b.Property<Guid>("NoticeId")
                         .HasColumnType("uuid");
 
@@ -586,10 +999,16 @@ namespace Orbit.Trust.Infrastructure.Migrations
                         .HasMaxLength(50)
                         .HasColumnType("character varying(50)");
 
+                    b.Property<Guid>("OrganizationId")
+                        .HasColumnType("uuid");
+
                     b.Property<string>("ProductCode")
                         .IsRequired()
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)");
+
+                    b.Property<Guid?>("ProductId")
+                        .HasColumnType("uuid");
 
                     b.Property<string>("Purpose")
                         .IsRequired()
@@ -597,6 +1016,9 @@ namespace Orbit.Trust.Infrastructure.Migrations
                         .HasColumnType("character varying(100)");
 
                     b.Property<Guid?>("TenantId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("TenantId1")
                         .HasColumnType("uuid");
 
                     b.Property<DateTime>("UpdatedAt")
@@ -624,15 +1046,23 @@ namespace Orbit.Trust.Infrastructure.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("ConsentNoticeId");
+
                     b.HasIndex("ConsentPurposeId");
 
                     b.HasIndex("NoticeId");
 
+                    b.HasIndex("OrganizationId");
+
+                    b.HasIndex("ProductId");
+
                     b.HasIndex("TenantId");
+
+                    b.HasIndex("TenantId1");
 
                     b.HasIndex("UserIdentityId");
 
-                    b.HasIndex("UserId", "NoticeId", "ProductCode", "TenantId")
+                    b.HasIndex("UserId", "NoticeId", "ProductCode", "TenantId", "OrganizationId")
                         .IsUnique()
                         .HasFilter("IsActive = 1");
 
@@ -664,6 +1094,9 @@ namespace Orbit.Trust.Infrastructure.Migrations
                     b.Property<bool>("NotificationSent")
                         .HasColumnType("boolean");
 
+                    b.Property<Guid>("OrganizationId")
+                        .HasColumnType("uuid");
+
                     b.Property<string>("RetentionBasis")
                         .IsRequired()
                         .HasMaxLength(20)
@@ -675,6 +1108,8 @@ namespace Orbit.Trust.Infrastructure.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("ConsentRecordId");
+
+                    b.HasIndex("OrganizationId");
 
                     b.ToTable("consent_withdrawals", (string)null);
                 });
@@ -700,6 +1135,9 @@ namespace Orbit.Trust.Infrastructure.Migrations
                         .HasMaxLength(50)
                         .HasColumnType("character varying(50)");
 
+                    b.Property<Guid>("OrganizationId")
+                        .HasColumnType("uuid");
+
                     b.Property<string>("ProcessingPurpose")
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)");
@@ -712,10 +1150,16 @@ namespace Orbit.Trust.Infrastructure.Migrations
                     b.Property<Guid?>("ProductId")
                         .HasColumnType("uuid");
 
+                    b.Property<Guid?>("ProductRegistryId")
+                        .HasColumnType("uuid");
+
                     b.Property<Guid?>("RetentionPolicyId")
                         .HasColumnType("uuid");
 
                     b.Property<Guid?>("TenantId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("TenantId1")
                         .HasColumnType("uuid");
 
                     b.Property<DateTime?>("UpdatedAt")
@@ -723,11 +1167,17 @@ namespace Orbit.Trust.Infrastructure.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("OrganizationId");
+
+                    b.HasIndex("ProductRegistryId");
+
                     b.HasIndex("RetentionPolicyId");
 
                     b.HasIndex("TenantId");
 
-                    b.HasIndex("ProductId", "TenantId", "DataCategory", "ProcessingPurpose");
+                    b.HasIndex("TenantId1");
+
+                    b.HasIndex("ProductId", "TenantId", "DataCategory", "ProcessingPurpose", "OrganizationId");
 
                     b.ToTable("data_inventory", (string)null);
                 });
@@ -744,6 +1194,9 @@ namespace Orbit.Trust.Infrastructure.Migrations
                     b.Property<string>("DataPrincipalId")
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)");
+
+                    b.Property<Guid>("OrganizationId")
+                        .HasColumnType("uuid");
 
                     b.Property<Guid?>("ProductId")
                         .HasColumnType("uuid");
@@ -792,6 +1245,8 @@ namespace Orbit.Trust.Infrastructure.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("OrganizationId");
+
                     b.HasIndex("ProductId");
 
                     b.HasIndex("RequestId")
@@ -799,7 +1254,7 @@ namespace Orbit.Trust.Infrastructure.Migrations
 
                     b.HasIndex("TenantId");
 
-                    b.HasIndex("DataPrincipalId", "ProductId", "RequestType");
+                    b.HasIndex("DataPrincipalId", "ProductId", "RequestType", "OrganizationId");
 
                     b.ToTable("data_principal_requests", (string)null);
                 });
@@ -814,6 +1269,9 @@ namespace Orbit.Trust.Infrastructure.Migrations
                         .IsRequired()
                         .HasMaxLength(50)
                         .HasColumnType("character varying(50)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
 
                     b.Property<Guid?>("CustomerId")
                         .HasColumnType("uuid");
@@ -845,6 +1303,9 @@ namespace Orbit.Trust.Infrastructure.Migrations
                         .HasMaxLength(30)
                         .HasColumnType("character varying(30)");
 
+                    b.Property<Guid>("OrganizationId")
+                        .HasColumnType("uuid");
+
                     b.Property<string>("ProcessingInstructions")
                         .HasColumnType("text");
 
@@ -873,16 +1334,21 @@ namespace Orbit.Trust.Infrastructure.Migrations
                     b.Property<Guid?>("TenantId")
                         .HasColumnType("uuid");
 
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
                     b.HasKey("Id");
 
                     b.HasIndex("AgreementId")
                         .IsUnique();
 
+                    b.HasIndex("OrganizationId");
+
                     b.HasIndex("ProductId");
 
                     b.HasIndex("TenantId");
 
-                    b.HasIndex("CustomerId", "ProductId");
+                    b.HasIndex("CustomerId", "ProductId", "OrganizationId");
 
                     b.ToTable("data_processing_agreements", (string)null);
                 });
@@ -918,12 +1384,17 @@ namespace Orbit.Trust.Infrastructure.Migrations
                         .HasColumnType("character varying(20)");
 
                     b.Property<bool>("IsActive")
-                        .HasColumnType("boolean");
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(true);
 
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)");
+
+                    b.Property<Guid>("OrganizationId")
+                        .HasColumnType("uuid");
 
                     b.Property<Guid?>("ProductId")
                         .HasColumnType("uuid");
@@ -931,14 +1402,21 @@ namespace Orbit.Trust.Infrastructure.Migrations
                     b.Property<Guid?>("TenantId")
                         .HasColumnType("uuid");
 
+                    b.Property<Guid?>("TenantId1")
+                        .HasColumnType("uuid");
+
                     b.Property<DateTime>("UpdatedAt")
                         .HasColumnType("timestamp with time zone");
 
                     b.HasKey("Id");
 
+                    b.HasIndex("OrganizationId");
+
                     b.HasIndex("ProductId");
 
                     b.HasIndex("TenantId");
+
+                    b.HasIndex("TenantId1");
 
                     b.ToTable("data_processors", (string)null);
                 });
@@ -1017,6 +1495,9 @@ namespace Orbit.Trust.Infrastructure.Migrations
                         .IsRequired()
                         .HasColumnType("text");
 
+                    b.Property<Guid>("OrganizationId")
+                        .HasColumnType("uuid");
+
                     b.Property<DateTime?>("PurgedAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -1034,6 +1515,12 @@ namespace Orbit.Trust.Infrastructure.Migrations
                         .HasMaxLength(500)
                         .HasColumnType("character varying(500)");
 
+                    b.Property<Guid?>("UserIdentityId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("UserIdentityId1")
+                        .HasColumnType("uuid");
+
                     b.HasKey("Id");
 
                     b.HasIndex("ComplianceEvidenceId");
@@ -1041,7 +1528,13 @@ namespace Orbit.Trust.Infrastructure.Migrations
                     b.HasIndex("ExportId")
                         .IsUnique();
 
-                    b.HasIndex("GovernmentRequestId", "ComplianceEvidenceId");
+                    b.HasIndex("OrganizationId");
+
+                    b.HasIndex("UserIdentityId");
+
+                    b.HasIndex("UserIdentityId1");
+
+                    b.HasIndex("GovernmentRequestId", "ComplianceEvidenceId", "OrganizationId");
 
                     b.ToTable("evidence_exports", (string)null);
                 });
@@ -1061,9 +1554,18 @@ namespace Orbit.Trust.Infrastructure.Migrations
                         .HasMaxLength(500)
                         .HasColumnType("character varying(500)");
 
+                    b.Property<DateTime?>("ApprovedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("ApprovedBy")
+                        .HasColumnType("uuid");
+
                     b.Property<string>("ConfidentialityRestrictions")
                         .HasMaxLength(500)
                         .HasColumnType("character varying(500)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
 
                     b.Property<string>("DeliveryAcknowledgement")
                         .HasMaxLength(200)
@@ -1105,6 +1607,9 @@ namespace Orbit.Trust.Infrastructure.Migrations
                     b.Property<Guid?>("OperatorId")
                         .HasColumnType("uuid");
 
+                    b.Property<Guid>("OrganizationId")
+                        .HasColumnType("uuid");
+
                     b.Property<Guid?>("ProductId")
                         .HasColumnType("uuid");
 
@@ -1114,6 +1619,10 @@ namespace Orbit.Trust.Infrastructure.Migrations
                     b.Property<string>("ReferenceNumber")
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)");
+
+                    b.Property<string>("RejectionReason")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
 
                     b.Property<string>("RequestId")
                         .IsRequired()
@@ -1152,16 +1661,21 @@ namespace Orbit.Trust.Infrastructure.Migrations
                     b.Property<Guid?>("TenantId")
                         .HasColumnType("uuid");
 
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
                     b.HasKey("Id");
 
                     b.HasIndex("OperatorId");
+
+                    b.HasIndex("OrganizationId");
 
                     b.HasIndex("RequestId")
                         .IsUnique();
 
                     b.HasIndex("TenantId");
 
-                    b.HasIndex("ProductId", "Status");
+                    b.HasIndex("ProductId", "Status", "OrganizationId");
 
                     b.ToTable("government_requests", (string)null);
                 });
@@ -1185,21 +1699,278 @@ namespace Orbit.Trust.Infrastructure.Migrations
                         .HasMaxLength(500)
                         .HasColumnType("character varying(500)");
 
+                    b.Property<Guid>("OrganizationId")
+                        .HasColumnType("uuid");
+
                     b.Property<DateTime?>("ResolvedAt")
                         .HasColumnType("timestamp with time zone");
 
                     b.Property<string>("Status")
                         .IsRequired()
-                        .HasColumnType("text");
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasDefaultValue("open");
 
                     b.Property<Guid>("UserId")
                         .HasColumnType("uuid");
 
+                    b.Property<Guid?>("UserIdentityId")
+                        .HasColumnType("uuid");
+
                     b.HasKey("Id");
+
+                    b.HasIndex("OrganizationId");
 
                     b.HasIndex("UserId");
 
-                    b.ToTable("GrievanceCase");
+                    b.HasIndex("UserIdentityId");
+
+                    b.ToTable("grievance_cases", (string)null);
+                });
+
+            modelBuilder.Entity("Orbit.Trust.Domain.JurisdictionRegistry", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Alpha3Code")
+                        .HasMaxLength(3)
+                        .HasColumnType("character varying(3)");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<bool>("IsActive")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(true);
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<string>("NumericCode")
+                        .HasMaxLength(3)
+                        .HasColumnType("character varying(3)");
+
+                    b.Property<string>("OfficialLanguages")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<Guid?>("ParentJurisdictionId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Type")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ParentJurisdictionId");
+
+                    b.ToTable("jurisdiction_registry", (string)null);
+                });
+
+            modelBuilder.Entity("Orbit.Trust.Domain.LegalAmendment", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("AmendmentNumber")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<string>("ChangesSummary")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime>("EffectiveDate")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("GazetteReference")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)");
+
+                    b.Property<bool>("IsProcessed")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false);
+
+                    b.Property<Guid>("LegalFrameworkId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("ProcessedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("ProcessedBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("PublicationDate")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("SourceUrl")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<string>("Title")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("LegalFrameworkId");
+
+                    b.ToTable("legal_amendments", (string)null);
+                });
+
+            modelBuilder.Entity("Orbit.Trust.Domain.LegalEffectiveDate", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("ApplicabilityCondition")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<string>("CommencementNotification")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<DateTime>("EffectiveDate")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("GazetteReference")
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)");
+
+                    b.Property<bool>("IsEffective")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false);
+
+                    b.Property<Guid>("LegalFrameworkId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("LegalRequirementId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("LegalRequirementId1")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<string>("ProvisionReference")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<string>("SourceUrl")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("LegalFrameworkId");
+
+                    b.HasIndex("LegalRequirementId");
+
+                    b.HasIndex("LegalRequirementId1");
+
+                    b.ToTable("legal_effective_dates", (string)null);
+                });
+
+            modelBuilder.Entity("Orbit.Trust.Domain.LegalFrameworkRegistry", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Citation")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)");
+
+                    b.Property<DateTime?>("EnactmentDate")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<bool>("IsInForce")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(true);
+
+                    b.Property<Guid>("JurisdictionId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)");
+
+                    b.Property<DateTime?>("PublicationDate")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("SourceUrl")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<string>("Type")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("JurisdictionId");
+
+                    b.ToTable("legal_framework_registry", (string)null);
                 });
 
             modelBuilder.Entity("Orbit.Trust.Domain.LegalRequirement", b =>
@@ -1217,6 +1988,9 @@ namespace Orbit.Trust.Infrastructure.Migrations
                         .IsRequired()
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
 
                     b.Property<DateTime>("EffectiveDate")
                         .HasColumnType("timestamp with time zone");
@@ -1237,11 +2011,25 @@ namespace Orbit.Trust.Infrastructure.Migrations
                     b.Property<DateTime?>("LastVerifiedAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<Guid>("LegalFrameworkId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("OrganizationId")
+                        .HasColumnType("uuid");
+
                     b.Property<Guid?>("ProductId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("ProductRegistryId")
                         .HasColumnType("uuid");
 
                     b.Property<DateTime>("PublicationDate")
                         .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("RequirementCode")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
 
                     b.Property<string>("ResponsibleRole")
                         .IsRequired()
@@ -1273,15 +2061,108 @@ namespace Orbit.Trust.Infrastructure.Migrations
                     b.Property<Guid?>("TenantId")
                         .HasColumnType("uuid");
 
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
                     b.HasKey("Id");
+
+                    b.HasIndex("LegalFrameworkId");
+
+                    b.HasIndex("OrganizationId");
 
                     b.HasIndex("ProductId");
 
+                    b.HasIndex("ProductRegistryId");
+
                     b.HasIndex("TenantId");
 
-                    b.HasIndex("ActNumber", "RuleSection", "EffectiveDate", "ProductId");
+                    b.HasIndex("ActNumber", "RuleSection", "EffectiveDate", "ProductId", "OrganizationId");
 
                     b.ToTable("legal_requirements", (string)null);
+                });
+
+            modelBuilder.Entity("Orbit.Trust.Domain.LegalSourceDocument", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("DocumentType")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)");
+
+                    b.Property<DateTime?>("EffectiveDate")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("FilePath")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<string>("GazetteUrl")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<bool>("IsVerified")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false);
+
+                    b.Property<Guid>("JurisdictionId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Language")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)");
+
+                    b.Property<Guid?>("LegalFrameworkId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("PublicationDate")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Reference")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<string>("Sha256Hash")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<string>("SourceUrl")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<string>("Summary")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime?>("VerifiedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("VerifiedBy")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("JurisdictionId");
+
+                    b.HasIndex("LegalFrameworkId");
+
+                    b.ToTable("legal_source_documents", (string)null);
                 });
 
             modelBuilder.Entity("Orbit.Trust.Domain.OperatorProfile", b =>
@@ -1366,6 +2247,22 @@ namespace Orbit.Trust.Infrastructure.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
+                    b.Property<string>("Address")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<string>("BusinessRegistrationNumber")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<string>("ContactEmail")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<string>("ContactPhone")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -1373,41 +2270,317 @@ namespace Orbit.Trust.Infrastructure.Migrations
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)");
 
-                    b.Property<bool>("IsActive")
-                        .HasColumnType("boolean");
+                    b.Property<string>("LegalName")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<string>("LegalType")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
+                    b.Property<string>("LogoUrl")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
 
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)");
 
+                    b.Property<Guid>("OwnerId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Settings")
+                        .HasColumnType("jsonb");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasDefaultValue("active");
+
+                    b.Property<DateTime?>("SuspendedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("SuspensionReason")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<string>("TaxId")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
                     b.Property<Guid?>("TenantId")
                         .HasColumnType("uuid");
 
-                    b.Property<string>("Type")
-                        .HasMaxLength(50)
-                        .HasColumnType("character varying(50)");
+                    b.Property<Guid?>("TenantId1")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Website")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Name")
+                        .IsUnique();
+
+                    b.HasIndex("TenantId");
+
+                    b.HasIndex("TenantId1");
+
+                    b.ToTable("organizations", (string)null);
+                });
+
+            modelBuilder.Entity("Orbit.Trust.Domain.OrganizationCompliancePack", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("CompliancePackId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Configuration")
+                        .HasColumnType("jsonb");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("DisableReason")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<DateTime?>("DisabledAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("DisabledBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("EnabledAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("EnabledBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<bool>("IsEnabled")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false);
+
+                    b.Property<Guid>("OrganizationId")
+                        .HasColumnType("uuid");
 
                     b.Property<DateTime>("UpdatedAt")
                         .HasColumnType("timestamp with time zone");
 
                     b.HasKey("Id");
 
-                    b.HasIndex("TenantId");
+                    b.HasIndex("CompliancePackId");
 
-                    b.ToTable("organizations", (string)null);
+                    b.HasIndex("OrganizationId", "CompliancePackId")
+                        .IsUnique();
+
+                    b.ToTable("organization_compliance_packs", (string)null);
+                });
+
+            modelBuilder.Entity("Orbit.Trust.Domain.OrganizationInvitation", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("AcceptedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Email")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<DateTime>("ExpiresAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("InvitedBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("OrganizationId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("OrganizationId1")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Permissions")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<DateTime?>("RevokedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Role")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasDefaultValue("pending");
+
+                    b.Property<string>("TokenHash")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("character varying(256)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("OrganizationId1");
+
+                    b.HasIndex("TokenHash")
+                        .IsUnique();
+
+                    b.HasIndex("OrganizationId", "Email", "Status");
+
+                    b.ToTable("organization_invitations", (string)null);
+                });
+
+            modelBuilder.Entity("Orbit.Trust.Domain.OrganizationMembership", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("ActivatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("InvitedBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("OrganizationId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("OrganizationId1")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Permissions")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<DateTime?>("RevokedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Role")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasDefaultValue("active");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("UserIdentityId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("OrganizationId1");
+
+                    b.HasIndex("UserId");
+
+                    b.HasIndex("UserIdentityId");
+
+                    b.HasIndex("OrganizationId", "UserId")
+                        .IsUnique();
+
+                    b.ToTable("organization_memberships", (string)null);
+                });
+
+            modelBuilder.Entity("Orbit.Trust.Domain.OrganizationSettings", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<bool>("IsEditable")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Key")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<Guid>("OrganizationId")
+                        .HasColumnType("uuid");
+
+                    b.Property<bool>("RequiresOwnerApproval")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Type")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("UpdatedBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Value")
+                        .IsRequired()
+                        .HasColumnType("jsonb");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("OrganizationId", "Key")
+                        .IsUnique();
+
+                    b.ToTable("organization_settings", (string)null);
                 });
 
             modelBuilder.Entity("Orbit.Trust.Domain.Permission", b =>
                 {
-                    b.Property<string>("Code")
-                        .HasMaxLength(100)
-                        .HasColumnType("character varying(100)");
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
 
                     b.Property<string>("Action")
                         .IsRequired()
                         .HasMaxLength(20)
                         .HasColumnType("character varying(20)");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
 
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
@@ -1417,12 +2590,17 @@ namespace Orbit.Trust.Infrastructure.Migrations
                         .HasColumnType("character varying(500)");
 
                     b.Property<bool>("IsActive")
-                        .HasColumnType("boolean");
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(true);
 
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)");
+
+                    b.Property<Guid>("OrganizationId")
+                        .HasColumnType("uuid");
 
                     b.Property<string>("ResourceType")
                         .IsRequired()
@@ -1432,7 +2610,9 @@ namespace Orbit.Trust.Infrastructure.Migrations
                     b.Property<DateTime>("UpdatedAt")
                         .HasColumnType("timestamp with time zone");
 
-                    b.HasKey("Code");
+                    b.HasKey("Id");
+
+                    b.HasIndex("OrganizationId");
 
                     b.ToTable("permissions", (string)null);
                 });
@@ -1512,6 +2692,9 @@ namespace Orbit.Trust.Infrastructure.Migrations
                         .HasMaxLength(50)
                         .HasColumnType("character varying(50)");
 
+                    b.Property<Guid>("OrganizationId")
+                        .HasColumnType("uuid");
+
                     b.Property<long?>("RecordsAffected")
                         .HasColumnType("bigint");
 
@@ -1543,6 +2726,8 @@ namespace Orbit.Trust.Infrastructure.Migrations
 
                     b.HasIndex("BreachReference")
                         .IsUnique();
+
+                    b.HasIndex("OrganizationId");
 
                     b.HasIndex("SecurityIncidentId");
 
@@ -1609,11 +2794,17 @@ namespace Orbit.Trust.Infrastructure.Migrations
                         .HasMaxLength(500)
                         .HasColumnType("character varying(500)");
 
+                    b.Property<Guid>("OrganizationId")
+                        .HasColumnType("uuid");
+
                     b.Property<string>("ProcessingPurposes")
                         .HasMaxLength(500)
                         .HasColumnType("character varying(500)");
 
                     b.Property<Guid>("ProductId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("ProductRegistryId")
                         .HasColumnType("uuid");
 
                     b.Property<DateTime?>("PublishedAt")
@@ -1637,9 +2828,13 @@ namespace Orbit.Trust.Infrastructure.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("OrganizationId");
+
+                    b.HasIndex("ProductRegistryId");
+
                     b.HasIndex("TenantId");
 
-                    b.HasIndex("ProductId", "Version", "Language", "TenantId")
+                    b.HasIndex("ProductId", "Version", "Language", "TenantId", "OrganizationId")
                         .IsUnique();
 
                     b.ToTable("privacy_notice_registry", (string)null);
@@ -1682,10 +2877,16 @@ namespace Orbit.Trust.Infrastructure.Migrations
                         .HasMaxLength(500)
                         .HasColumnType("character varying(500)");
 
+                    b.Property<Guid>("OrganizationId")
+                        .HasColumnType("uuid");
+
                     b.Property<string>("ProductCode")
                         .IsRequired()
                         .HasMaxLength(50)
                         .HasColumnType("character varying(50)");
+
+                    b.Property<Guid?>("ProductId")
+                        .HasColumnType("uuid");
 
                     b.Property<string>("RejectionReason")
                         .HasMaxLength(500)
@@ -1712,10 +2913,15 @@ namespace Orbit.Trust.Infrastructure.Migrations
 
                     b.Property<string>("Status")
                         .IsRequired()
+                        .ValueGeneratedOnAdd()
                         .HasMaxLength(20)
-                        .HasColumnType("character varying(20)");
+                        .HasColumnType("character varying(20)")
+                        .HasDefaultValue("REQUESTED");
 
                     b.Property<Guid?>("TenantId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("TenantId1")
                         .HasColumnType("uuid");
 
                     b.Property<DateTime>("UpdatedAt")
@@ -1731,17 +2937,23 @@ namespace Orbit.Trust.Infrastructure.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("OrganizationId");
+
+                    b.HasIndex("ProductId");
+
                     b.HasIndex("RequestId")
                         .IsUnique();
 
                     b.HasIndex("TenantId");
 
+                    b.HasIndex("TenantId1");
+
                     b.HasIndex("UserIdentityId");
 
-                    b.HasIndex("RequestId", "ProductCode", "TenantId")
+                    b.HasIndex("RequestId", "ProductCode", "TenantId", "OrganizationId")
                         .IsUnique();
 
-                    b.HasIndex("UserId", "ProductCode", "TenantId", "RequestType");
+                    b.HasIndex("UserId", "ProductCode", "TenantId", "OrganizationId", "RequestType");
 
                     b.ToTable("privacy_requests", (string)null);
                 });
@@ -1807,6 +3019,9 @@ namespace Orbit.Trust.Infrastructure.Migrations
                     b.Property<Guid>("ProductId")
                         .HasColumnType("uuid");
 
+                    b.Property<Guid?>("ProductRegistryId")
+                        .HasColumnType("uuid");
+
                     b.Property<string>("Purpose")
                         .IsRequired()
                         .HasMaxLength(500)
@@ -1840,6 +3055,8 @@ namespace Orbit.Trust.Infrastructure.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("OrganizationId");
+
+                    b.HasIndex("ProductRegistryId");
 
                     b.HasIndex("TenantId");
 
@@ -1899,7 +3116,7 @@ namespace Orbit.Trust.Infrastructure.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)");
 
-                    b.Property<Guid>("OwnerId")
+                    b.Property<Guid>("OrganizationId")
                         .HasColumnType("uuid");
 
                     b.Property<string>("PrivacyNoticeVersion")
@@ -1919,6 +3136,8 @@ namespace Orbit.Trust.Infrastructure.Migrations
                         .HasColumnType("timestamp with time zone");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("OrganizationId");
 
                     b.ToTable("product_registry", (string)null);
                 });
@@ -1957,7 +3176,9 @@ namespace Orbit.Trust.Infrastructure.Migrations
                         .HasColumnType("character varying(200)");
 
                     b.Property<bool>("IsActive")
-                        .HasColumnType("boolean");
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(true);
 
                     b.Property<string>("LegalBasis")
                         .IsRequired()
@@ -1967,11 +3188,17 @@ namespace Orbit.Trust.Infrastructure.Migrations
                     b.Property<bool>("LegalHold")
                         .HasColumnType("boolean");
 
+                    b.Property<Guid>("OrganizationId")
+                        .HasColumnType("uuid");
+
                     b.Property<string>("ProcessingPurpose")
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)");
 
                     b.Property<Guid?>("ProductId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("ProductRegistryId")
                         .HasColumnType("uuid");
 
                     b.Property<string>("RetentionPeriod")
@@ -1982,14 +3209,23 @@ namespace Orbit.Trust.Infrastructure.Migrations
                     b.Property<Guid?>("TenantId")
                         .HasColumnType("uuid");
 
+                    b.Property<Guid?>("TenantId1")
+                        .HasColumnType("uuid");
+
                     b.Property<DateTime>("UpdatedAt")
                         .HasColumnType("timestamp with time zone");
 
                     b.HasKey("Id");
 
+                    b.HasIndex("OrganizationId");
+
+                    b.HasIndex("ProductRegistryId");
+
                     b.HasIndex("TenantId");
 
-                    b.HasIndex("ProductId", "TenantId", "DataCategory")
+                    b.HasIndex("TenantId1");
+
+                    b.HasIndex("ProductId", "TenantId", "DataCategory", "OrganizationId")
                         .IsUnique();
 
                     b.ToTable("retention_policies", (string)null);
@@ -2005,26 +3241,33 @@ namespace Orbit.Trust.Infrastructure.Migrations
                         .HasColumnType("timestamp with time zone");
 
                     b.Property<bool>("IsActive")
-                        .HasColumnType("boolean");
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(true);
 
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(50)
                         .HasColumnType("character varying(50)");
 
-                    b.Property<string>("PermissionCode")
-                        .HasColumnType("character varying(100)");
+                    b.Property<Guid>("OrganizationId")
+                        .HasColumnType("uuid");
 
                     b.Property<string>("PermissionCodes")
                         .HasMaxLength(2000)
                         .HasColumnType("character varying(2000)");
+
+                    b.Property<Guid?>("PermissionId")
+                        .HasColumnType("uuid");
 
                     b.Property<DateTime>("UpdatedAt")
                         .HasColumnType("timestamp with time zone");
 
                     b.HasKey("Id");
 
-                    b.HasIndex("PermissionCode");
+                    b.HasIndex("OrganizationId");
+
+                    b.HasIndex("PermissionId");
 
                     b.ToTable("roles", (string)null);
                 });
@@ -2082,10 +3325,16 @@ namespace Orbit.Trust.Infrastructure.Migrations
                     b.Property<Guid?>("OperatorId")
                         .HasColumnType("uuid");
 
+                    b.Property<Guid>("OrganizationId")
+                        .HasColumnType("uuid");
+
                     b.Property<bool>("PersonalDataInvolved")
                         .HasColumnType("boolean");
 
                     b.Property<Guid?>("ProductId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("ProductRegistryId")
                         .HasColumnType("uuid");
 
                     b.Property<int?>("RecordsAffected")
@@ -2114,8 +3363,10 @@ namespace Orbit.Trust.Infrastructure.Migrations
 
                     b.Property<string>("Status")
                         .IsRequired()
+                        .ValueGeneratedOnAdd()
                         .HasMaxLength(30)
-                        .HasColumnType("character varying(30)");
+                        .HasColumnType("character varying(30)")
+                        .HasDefaultValue("PENDING_INVESTIGATION");
 
                     b.Property<Guid?>("TenantId")
                         .HasColumnType("uuid");
@@ -2131,7 +3382,11 @@ namespace Orbit.Trust.Infrastructure.Migrations
 
                     b.HasIndex("OperatorId");
 
+                    b.HasIndex("OrganizationId");
+
                     b.HasIndex("ProductId");
+
+                    b.HasIndex("ProductRegistryId");
 
                     b.HasIndex("TenantId");
 
@@ -2153,17 +3408,24 @@ namespace Orbit.Trust.Infrastructure.Migrations
                         .HasColumnType("timestamp with time zone");
 
                     b.Property<bool>("IsActive")
-                        .HasColumnType("boolean");
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(true);
+
+                    b.Property<Guid>("OrganizationId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("OrganizationId1")
+                        .HasColumnType("uuid");
 
                     b.Property<string>("OutboundScope")
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)");
 
-                    b.Property<string>("ProductCode")
-                        .HasMaxLength(50)
-                        .HasColumnType("character varying(50)");
-
                     b.Property<Guid?>("ProductId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("ProductRegistryId")
                         .HasColumnType("uuid");
 
                     b.Property<string>("RedirectUris")
@@ -2180,9 +3442,16 @@ namespace Orbit.Trust.Infrastructure.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("OrganizationId");
+
+                    b.HasIndex("OrganizationId1");
+
                     b.HasIndex("ProductId");
 
-                    b.HasIndex("ClientId", "ProductCode");
+                    b.HasIndex("ProductRegistryId");
+
+                    b.HasIndex("ClientId", "OrganizationId")
+                        .IsUnique();
 
                     b.ToTable("service_clients", (string)null);
                 });
@@ -2241,6 +3510,9 @@ namespace Orbit.Trust.Infrastructure.Migrations
                     b.Property<DateTime?>("NotificationDate")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<Guid>("OrganizationId")
+                        .HasColumnType("uuid");
+
                     b.Property<string>("ProcessingDescription")
                         .HasMaxLength(1000)
                         .HasColumnType("character varying(1000)");
@@ -2272,9 +3544,11 @@ namespace Orbit.Trust.Infrastructure.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("OrganizationId");
+
                     b.HasIndex("SubprocessorOrganizationId");
 
-                    b.HasIndex("DataProcessingAgreementId", "SubprocessorOrganizationId")
+                    b.HasIndex("DataProcessingAgreementId", "SubprocessorOrganizationId", "OrganizationId")
                         .IsUnique();
 
                     b.ToTable("subprocessor_registry", (string)null);
@@ -2315,20 +3589,8 @@ namespace Orbit.Trust.Infrastructure.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
-                    b.Property<string>("AssignedRoles")
-                        .HasMaxLength(500)
-                        .HasColumnType("character varying(500)");
-
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
-
-                    b.Property<string>("Department")
-                        .HasMaxLength(100)
-                        .HasColumnType("character varying(100)");
-
-                    b.Property<string>("DirectPermissions")
-                        .HasMaxLength(500)
-                        .HasColumnType("character varying(500)");
 
                     b.Property<string>("DisplayName")
                         .HasMaxLength(200)
@@ -2339,7 +3601,16 @@ namespace Orbit.Trust.Infrastructure.Migrations
                         .HasColumnType("character varying(100)");
 
                     b.Property<bool>("IsActive")
-                        .HasColumnType("boolean");
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(true);
+
+                    b.Property<DateTime?>("LastLoginAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("ProviderName")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
 
                     b.Property<string>("ProviderSubjectId")
                         .HasMaxLength(500)
@@ -2364,7 +3635,13 @@ namespace Orbit.Trust.Infrastructure.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
+                    b.Property<Guid>("OrganizationId")
+                        .HasColumnType("uuid");
+
                     b.Property<Guid>("RoleId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("RoleId1")
                         .HasColumnType("uuid");
 
                     b.Property<Guid>("UserId")
@@ -2372,11 +3649,16 @@ namespace Orbit.Trust.Infrastructure.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("OrganizationId");
+
                     b.HasIndex("RoleId");
 
-                    b.HasIndex("UserId");
+                    b.HasIndex("RoleId1");
 
-                    b.ToTable("UserRole");
+                    b.HasIndex("UserId", "RoleId", "OrganizationId")
+                        .IsUnique();
+
+                    b.ToTable("user_roles", (string)null);
                 });
 
             modelBuilder.Entity("Orbit.Trust.Domain.AdminAuditLog", b =>
@@ -2391,6 +3673,12 @@ namespace Orbit.Trust.Infrastructure.Migrations
                         .HasForeignKey("OperatorId")
                         .OnDelete(DeleteBehavior.SetNull);
 
+                    b.HasOne("Orbit.Trust.Domain.Organization", "Organization")
+                        .WithMany()
+                        .HasForeignKey("OrganizationId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
                     b.HasOne("Orbit.Trust.Domain.ProductRegistry", "Product")
                         .WithMany()
                         .HasForeignKey("ProductId")
@@ -2401,9 +3689,15 @@ namespace Orbit.Trust.Infrastructure.Migrations
                         .HasForeignKey("TenantId")
                         .OnDelete(DeleteBehavior.SetNull);
 
+                    b.HasOne("Orbit.Trust.Domain.UserIdentity", null)
+                        .WithMany("AdminAuditLogs")
+                        .HasForeignKey("UserIdentityId");
+
                     b.Navigation("Customer");
 
                     b.Navigation("Operator");
+
+                    b.Navigation("Organization");
 
                     b.Navigation("Product");
 
@@ -2412,17 +3706,78 @@ namespace Orbit.Trust.Infrastructure.Migrations
 
             modelBuilder.Entity("Orbit.Trust.Domain.ApiClientCredential", b =>
                 {
+                    b.HasOne("Orbit.Trust.Domain.Organization", "Organization")
+                        .WithMany()
+                        .HasForeignKey("OrganizationId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
                     b.HasOne("Orbit.Trust.Domain.ProductRegistry", "Product")
                         .WithMany()
-                        .HasForeignKey("ProductId");
+                        .HasForeignKey("ProductId")
+                        .OnDelete(DeleteBehavior.SetNull);
 
                     b.HasOne("Orbit.Trust.Domain.Tenant", "Tenant")
                         .WithMany()
-                        .HasForeignKey("TenantId");
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("Organization");
 
                     b.Navigation("Product");
 
                     b.Navigation("Tenant");
+                });
+
+            modelBuilder.Entity("Orbit.Trust.Domain.ApplicabilityAssessment", b =>
+                {
+                    b.HasOne("Orbit.Trust.Domain.LegalRequirement", "LegalRequirement")
+                        .WithMany("ApplicabilityAssessments")
+                        .HasForeignKey("LegalRequirementId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Orbit.Trust.Domain.Organization", "Organization")
+                        .WithMany()
+                        .HasForeignKey("OrganizationId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Orbit.Trust.Domain.ProcessingActivity", "ProcessingActivity")
+                        .WithMany()
+                        .HasForeignKey("ProcessingActivityId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("Orbit.Trust.Domain.ProductRegistry", "Product")
+                        .WithMany()
+                        .HasForeignKey("ProductId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("LegalRequirement");
+
+                    b.Navigation("Organization");
+
+                    b.Navigation("ProcessingActivity");
+
+                    b.Navigation("Product");
+                });
+
+            modelBuilder.Entity("Orbit.Trust.Domain.BusinessCustomer", b =>
+                {
+                    b.HasOne("Orbit.Trust.Domain.Organization", "Organization")
+                        .WithMany()
+                        .HasForeignKey("OrganizationId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Orbit.Trust.Domain.ProductRegistry", "Product")
+                        .WithMany()
+                        .HasForeignKey("ProductId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("Organization");
+
+                    b.Navigation("Product");
                 });
 
             modelBuilder.Entity("Orbit.Trust.Domain.ComplianceEvidence", b =>
@@ -2437,23 +3792,98 @@ namespace Orbit.Trust.Infrastructure.Migrations
                         .HasForeignKey("OperatorId")
                         .OnDelete(DeleteBehavior.SetNull);
 
+                    b.HasOne("Orbit.Trust.Domain.Organization", "Organization")
+                        .WithMany()
+                        .HasForeignKey("OrganizationId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
                     b.HasOne("Orbit.Trust.Domain.ProductRegistry", "Product")
                         .WithMany()
                         .HasForeignKey("ProductId")
                         .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("Orbit.Trust.Domain.ProductRegistry", null)
+                        .WithMany("ComplianceEvidence")
+                        .HasForeignKey("ProductRegistryId");
 
                     b.HasOne("Orbit.Trust.Domain.Tenant", "Tenant")
                         .WithMany()
                         .HasForeignKey("TenantId")
                         .OnDelete(DeleteBehavior.SetNull);
 
+                    b.HasOne("Orbit.Trust.Domain.UserIdentity", null)
+                        .WithMany("ComplianceEvidenceCreated")
+                        .HasForeignKey("UserIdentityId");
+
                     b.Navigation("Customer");
 
                     b.Navigation("Operator");
 
+                    b.Navigation("Organization");
+
                     b.Navigation("Product");
 
                     b.Navigation("Tenant");
+                });
+
+            modelBuilder.Entity("Orbit.Trust.Domain.ComplianceEvidenceRequirement", b =>
+                {
+                    b.HasOne("Orbit.Trust.Domain.LegalRequirement", "LegalRequirement")
+                        .WithMany("EvidenceRequirements")
+                        .HasForeignKey("LegalRequirementId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("LegalRequirement");
+                });
+
+            modelBuilder.Entity("Orbit.Trust.Domain.ComplianceMapping", b =>
+                {
+                    b.HasOne("Orbit.Trust.Domain.LegalRequirement", "LegalRequirement")
+                        .WithMany("ComplianceMappings")
+                        .HasForeignKey("LegalRequirementId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Orbit.Trust.Domain.Organization", "Organization")
+                        .WithMany()
+                        .HasForeignKey("OrganizationId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("LegalRequirement");
+
+                    b.Navigation("Organization");
+                });
+
+            modelBuilder.Entity("Orbit.Trust.Domain.CompliancePack", b =>
+                {
+                    b.HasOne("Orbit.Trust.Domain.JurisdictionRegistry", "Jurisdiction")
+                        .WithMany()
+                        .HasForeignKey("JurisdictionId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Jurisdiction");
+                });
+
+            modelBuilder.Entity("Orbit.Trust.Domain.ComplianceReviewHistory", b =>
+                {
+                    b.HasOne("Orbit.Trust.Domain.LegalRequirement", "LegalRequirement")
+                        .WithMany("ReviewHistory")
+                        .HasForeignKey("LegalRequirementId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Orbit.Trust.Domain.Organization", "Organization")
+                        .WithMany()
+                        .HasForeignKey("OrganizationId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("LegalRequirement");
+
+                    b.Navigation("Organization");
                 });
 
             modelBuilder.Entity("Orbit.Trust.Domain.ConsentEvent", b =>
@@ -2464,7 +3894,15 @@ namespace Orbit.Trust.Infrastructure.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
+                    b.HasOne("Orbit.Trust.Domain.Organization", "Organization")
+                        .WithMany()
+                        .HasForeignKey("OrganizationId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
                     b.Navigation("ConsentRecord");
+
+                    b.Navigation("Organization");
                 });
 
             modelBuilder.Entity("Orbit.Trust.Domain.ConsentLedger", b =>
@@ -2507,34 +3945,93 @@ namespace Orbit.Trust.Infrastructure.Migrations
                     b.Navigation("Tenant");
                 });
 
+            modelBuilder.Entity("Orbit.Trust.Domain.ConsentNotice", b =>
+                {
+                    b.HasOne("Orbit.Trust.Domain.Organization", "Organization")
+                        .WithMany()
+                        .HasForeignKey("OrganizationId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Orbit.Trust.Domain.ProductRegistry", "Product")
+                        .WithMany()
+                        .HasForeignKey("ProductId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("Orbit.Trust.Domain.Tenant", "Tenant")
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("Organization");
+
+                    b.Navigation("Product");
+
+                    b.Navigation("Tenant");
+                });
+
             modelBuilder.Entity("Orbit.Trust.Domain.ConsentPurpose", b =>
                 {
                     b.HasOne("Orbit.Trust.Domain.ConsentNotice", null)
                         .WithMany("AssociatedPurposes")
                         .HasForeignKey("ConsentNoticeId");
+
+                    b.HasOne("Orbit.Trust.Domain.Organization", "Organization")
+                        .WithMany()
+                        .HasForeignKey("OrganizationId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Organization");
                 });
 
             modelBuilder.Entity("Orbit.Trust.Domain.ConsentRecord", b =>
                 {
+                    b.HasOne("Orbit.Trust.Domain.ConsentNotice", null)
+                        .WithMany("ConsentRecords")
+                        .HasForeignKey("ConsentNoticeId");
+
                     b.HasOne("Orbit.Trust.Domain.ConsentPurpose", null)
                         .WithMany("ConsentRecords")
                         .HasForeignKey("ConsentPurposeId");
 
                     b.HasOne("Orbit.Trust.Domain.ConsentNotice", "Notice")
-                        .WithMany("ConsentRecords")
+                        .WithMany()
                         .HasForeignKey("NoticeId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+
+                    b.HasOne("Orbit.Trust.Domain.Organization", "Organization")
+                        .WithMany()
+                        .HasForeignKey("OrganizationId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Orbit.Trust.Domain.ProductRegistry", "Product")
+                        .WithMany()
+                        .HasForeignKey("ProductId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("Orbit.Trust.Domain.Tenant", "Tenant")
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.SetNull);
 
                     b.HasOne("Orbit.Trust.Domain.Tenant", null)
                         .WithMany("ConsentRecords")
-                        .HasForeignKey("TenantId");
+                        .HasForeignKey("TenantId1");
 
                     b.HasOne("Orbit.Trust.Domain.UserIdentity", null)
                         .WithMany("ConsentRecords")
                         .HasForeignKey("UserIdentityId");
 
                     b.Navigation("Notice");
+
+                    b.Navigation("Organization");
+
+                    b.Navigation("Product");
+
+                    b.Navigation("Tenant");
                 });
 
             modelBuilder.Entity("Orbit.Trust.Domain.ConsentWithdrawal", b =>
@@ -2542,25 +4039,52 @@ namespace Orbit.Trust.Infrastructure.Migrations
                     b.HasOne("Orbit.Trust.Domain.ConsentRecord", "ConsentRecord")
                         .WithMany()
                         .HasForeignKey("ConsentRecordId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Orbit.Trust.Domain.Organization", "Organization")
+                        .WithMany()
+                        .HasForeignKey("OrganizationId")
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.Navigation("ConsentRecord");
+
+                    b.Navigation("Organization");
                 });
 
             modelBuilder.Entity("Orbit.Trust.Domain.DataInventory", b =>
                 {
+                    b.HasOne("Orbit.Trust.Domain.Organization", "Organization")
+                        .WithMany()
+                        .HasForeignKey("OrganizationId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
                     b.HasOne("Orbit.Trust.Domain.ProductRegistry", "Product")
                         .WithMany()
-                        .HasForeignKey("ProductId");
+                        .HasForeignKey("ProductId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("Orbit.Trust.Domain.ProductRegistry", null)
+                        .WithMany("DataInventory")
+                        .HasForeignKey("ProductRegistryId");
 
                     b.HasOne("Orbit.Trust.Domain.RetentionPolicy", "RetentionPolicy")
                         .WithMany()
-                        .HasForeignKey("RetentionPolicyId");
+                        .HasForeignKey("RetentionPolicyId")
+                        .OnDelete(DeleteBehavior.SetNull);
 
                     b.HasOne("Orbit.Trust.Domain.Tenant", "Tenant")
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("Orbit.Trust.Domain.Tenant", null)
                         .WithMany("DataInventory")
-                        .HasForeignKey("TenantId");
+                        .HasForeignKey("TenantId1");
+
+                    b.Navigation("Organization");
 
                     b.Navigation("Product");
 
@@ -2571,6 +4095,12 @@ namespace Orbit.Trust.Infrastructure.Migrations
 
             modelBuilder.Entity("Orbit.Trust.Domain.DataPrincipalRequest", b =>
                 {
+                    b.HasOne("Orbit.Trust.Domain.Organization", "Organization")
+                        .WithMany()
+                        .HasForeignKey("OrganizationId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
                     b.HasOne("Orbit.Trust.Domain.ProductRegistry", "Product")
                         .WithMany()
                         .HasForeignKey("ProductId")
@@ -2580,6 +4110,8 @@ namespace Orbit.Trust.Infrastructure.Migrations
                         .WithMany()
                         .HasForeignKey("TenantId")
                         .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("Organization");
 
                     b.Navigation("Product");
 
@@ -2593,6 +4125,12 @@ namespace Orbit.Trust.Infrastructure.Migrations
                         .HasForeignKey("CustomerId")
                         .OnDelete(DeleteBehavior.SetNull);
 
+                    b.HasOne("Orbit.Trust.Domain.Organization", "Organization")
+                        .WithMany()
+                        .HasForeignKey("OrganizationId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
                     b.HasOne("Orbit.Trust.Domain.ProductRegistry", "Product")
                         .WithMany()
                         .HasForeignKey("ProductId")
@@ -2605,6 +4143,8 @@ namespace Orbit.Trust.Infrastructure.Migrations
 
                     b.Navigation("Customer");
 
+                    b.Navigation("Organization");
+
                     b.Navigation("Product");
 
                     b.Navigation("Tenant");
@@ -2612,13 +4152,27 @@ namespace Orbit.Trust.Infrastructure.Migrations
 
             modelBuilder.Entity("Orbit.Trust.Domain.DataProcessor", b =>
                 {
+                    b.HasOne("Orbit.Trust.Domain.Organization", "Organization")
+                        .WithMany()
+                        .HasForeignKey("OrganizationId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
                     b.HasOne("Orbit.Trust.Domain.ProductRegistry", "Product")
                         .WithMany()
-                        .HasForeignKey("ProductId");
+                        .HasForeignKey("ProductId")
+                        .OnDelete(DeleteBehavior.SetNull);
 
                     b.HasOne("Orbit.Trust.Domain.Tenant", "Tenant")
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("Orbit.Trust.Domain.Tenant", null)
                         .WithMany("DataProcessors")
-                        .HasForeignKey("TenantId");
+                        .HasForeignKey("TenantId1");
+
+                    b.Navigation("Organization");
 
                     b.Navigation("Product");
 
@@ -2637,9 +4191,25 @@ namespace Orbit.Trust.Infrastructure.Migrations
                         .HasForeignKey("GovernmentRequestId")
                         .OnDelete(DeleteBehavior.SetNull);
 
+                    b.HasOne("Orbit.Trust.Domain.Organization", "Organization")
+                        .WithMany()
+                        .HasForeignKey("OrganizationId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Orbit.Trust.Domain.UserIdentity", null)
+                        .WithMany("EvidenceExportsApproved")
+                        .HasForeignKey("UserIdentityId");
+
+                    b.HasOne("Orbit.Trust.Domain.UserIdentity", null)
+                        .WithMany("EvidenceExportsCreated")
+                        .HasForeignKey("UserIdentityId1");
+
                     b.Navigation("ComplianceEvidence");
 
                     b.Navigation("GovernmentRequest");
+
+                    b.Navigation("Organization");
                 });
 
             modelBuilder.Entity("Orbit.Trust.Domain.GovernmentRequest", b =>
@@ -2648,6 +4218,12 @@ namespace Orbit.Trust.Infrastructure.Migrations
                         .WithMany()
                         .HasForeignKey("OperatorId")
                         .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("Orbit.Trust.Domain.Organization", "Organization")
+                        .WithMany()
+                        .HasForeignKey("OrganizationId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
 
                     b.HasOne("Orbit.Trust.Domain.ProductRegistry", "Product")
                         .WithMany()
@@ -2661,6 +4237,8 @@ namespace Orbit.Trust.Infrastructure.Migrations
 
                     b.Navigation("Operator");
 
+                    b.Navigation("Organization");
+
                     b.Navigation("Product");
 
                     b.Navigation("Tenant");
@@ -2668,64 +4246,275 @@ namespace Orbit.Trust.Infrastructure.Migrations
 
             modelBuilder.Entity("Orbit.Trust.Domain.GrievanceCase", b =>
                 {
+                    b.HasOne("Orbit.Trust.Domain.Organization", "Organization")
+                        .WithMany()
+                        .HasForeignKey("OrganizationId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
                     b.HasOne("Orbit.Trust.Domain.UserIdentity", "User")
-                        .WithMany("GrievanceCases")
+                        .WithMany()
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
+                    b.HasOne("Orbit.Trust.Domain.UserIdentity", null)
+                        .WithMany("GrievanceCases")
+                        .HasForeignKey("UserIdentityId");
+
+                    b.Navigation("Organization");
+
                     b.Navigation("User");
+                });
+
+            modelBuilder.Entity("Orbit.Trust.Domain.JurisdictionRegistry", b =>
+                {
+                    b.HasOne("Orbit.Trust.Domain.JurisdictionRegistry", "ParentJurisdiction")
+                        .WithMany("ChildJurisdictions")
+                        .HasForeignKey("ParentJurisdictionId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("ParentJurisdiction");
+                });
+
+            modelBuilder.Entity("Orbit.Trust.Domain.LegalAmendment", b =>
+                {
+                    b.HasOne("Orbit.Trust.Domain.LegalFrameworkRegistry", "LegalFramework")
+                        .WithMany("Amendments")
+                        .HasForeignKey("LegalFrameworkId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("LegalFramework");
+                });
+
+            modelBuilder.Entity("Orbit.Trust.Domain.LegalEffectiveDate", b =>
+                {
+                    b.HasOne("Orbit.Trust.Domain.LegalFrameworkRegistry", "LegalFramework")
+                        .WithMany()
+                        .HasForeignKey("LegalFrameworkId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Orbit.Trust.Domain.LegalRequirement", "LegalRequirement")
+                        .WithMany()
+                        .HasForeignKey("LegalRequirementId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("Orbit.Trust.Domain.LegalRequirement", null)
+                        .WithMany("EffectiveDates")
+                        .HasForeignKey("LegalRequirementId1");
+
+                    b.Navigation("LegalFramework");
+
+                    b.Navigation("LegalRequirement");
+                });
+
+            modelBuilder.Entity("Orbit.Trust.Domain.LegalFrameworkRegistry", b =>
+                {
+                    b.HasOne("Orbit.Trust.Domain.JurisdictionRegistry", "Jurisdiction")
+                        .WithMany("LegalFrameworks")
+                        .HasForeignKey("JurisdictionId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Jurisdiction");
                 });
 
             modelBuilder.Entity("Orbit.Trust.Domain.LegalRequirement", b =>
                 {
+                    b.HasOne("Orbit.Trust.Domain.LegalFrameworkRegistry", "LegalFramework")
+                        .WithMany("LegalRequirements")
+                        .HasForeignKey("LegalFrameworkId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Orbit.Trust.Domain.Organization", "Organization")
+                        .WithMany()
+                        .HasForeignKey("OrganizationId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.HasOne("Orbit.Trust.Domain.ProductRegistry", "Product")
                         .WithMany()
                         .HasForeignKey("ProductId")
                         .OnDelete(DeleteBehavior.SetNull);
 
+                    b.HasOne("Orbit.Trust.Domain.ProductRegistry", null)
+                        .WithMany("LegalRequirements")
+                        .HasForeignKey("ProductRegistryId");
+
                     b.HasOne("Orbit.Trust.Domain.Tenant", "Tenant")
                         .WithMany()
                         .HasForeignKey("TenantId")
                         .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("LegalFramework");
+
+                    b.Navigation("Organization");
 
                     b.Navigation("Product");
 
                     b.Navigation("Tenant");
                 });
 
+            modelBuilder.Entity("Orbit.Trust.Domain.LegalSourceDocument", b =>
+                {
+                    b.HasOne("Orbit.Trust.Domain.JurisdictionRegistry", "Jurisdiction")
+                        .WithMany()
+                        .HasForeignKey("JurisdictionId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Orbit.Trust.Domain.LegalFrameworkRegistry", "LegalFramework")
+                        .WithMany()
+                        .HasForeignKey("LegalFrameworkId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("Jurisdiction");
+
+                    b.Navigation("LegalFramework");
+                });
+
             modelBuilder.Entity("Orbit.Trust.Domain.Organization", b =>
                 {
                     b.HasOne("Orbit.Trust.Domain.Tenant", "Tenant")
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("Orbit.Trust.Domain.Tenant", null)
                         .WithMany("Organizations")
-                        .HasForeignKey("TenantId");
+                        .HasForeignKey("TenantId1");
 
                     b.Navigation("Tenant");
                 });
 
+            modelBuilder.Entity("Orbit.Trust.Domain.OrganizationCompliancePack", b =>
+                {
+                    b.HasOne("Orbit.Trust.Domain.CompliancePack", "CompliancePack")
+                        .WithMany("OrganizationPacks")
+                        .HasForeignKey("CompliancePackId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Orbit.Trust.Domain.Organization", "Organization")
+                        .WithMany("OrganizationPacks")
+                        .HasForeignKey("OrganizationId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("CompliancePack");
+
+                    b.Navigation("Organization");
+                });
+
+            modelBuilder.Entity("Orbit.Trust.Domain.OrganizationInvitation", b =>
+                {
+                    b.HasOne("Orbit.Trust.Domain.Organization", "Organization")
+                        .WithMany()
+                        .HasForeignKey("OrganizationId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Orbit.Trust.Domain.Organization", null)
+                        .WithMany("Invitations")
+                        .HasForeignKey("OrganizationId1");
+
+                    b.Navigation("Organization");
+                });
+
+            modelBuilder.Entity("Orbit.Trust.Domain.OrganizationMembership", b =>
+                {
+                    b.HasOne("Orbit.Trust.Domain.Organization", "Organization")
+                        .WithMany()
+                        .HasForeignKey("OrganizationId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Orbit.Trust.Domain.Organization", null)
+                        .WithMany("Memberships")
+                        .HasForeignKey("OrganizationId1");
+
+                    b.HasOne("Orbit.Trust.Domain.UserIdentity", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Orbit.Trust.Domain.UserIdentity", null)
+                        .WithMany("Memberships")
+                        .HasForeignKey("UserIdentityId");
+
+                    b.Navigation("Organization");
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("Orbit.Trust.Domain.OrganizationSettings", b =>
+                {
+                    b.HasOne("Orbit.Trust.Domain.Organization", "Organization")
+                        .WithMany()
+                        .HasForeignKey("OrganizationId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Organization");
+                });
+
+            modelBuilder.Entity("Orbit.Trust.Domain.Permission", b =>
+                {
+                    b.HasOne("Orbit.Trust.Domain.Organization", "Organization")
+                        .WithMany()
+                        .HasForeignKey("OrganizationId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Organization");
+                });
+
             modelBuilder.Entity("Orbit.Trust.Domain.PersonalDataBreach", b =>
                 {
+                    b.HasOne("Orbit.Trust.Domain.Organization", "Organization")
+                        .WithMany()
+                        .HasForeignKey("OrganizationId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
                     b.HasOne("Orbit.Trust.Domain.SecurityIncident", "SecurityIncident")
                         .WithMany()
                         .HasForeignKey("SecurityIncidentId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
+                    b.Navigation("Organization");
+
                     b.Navigation("SecurityIncident");
                 });
 
             modelBuilder.Entity("Orbit.Trust.Domain.PrivacyNoticeRegistry", b =>
                 {
+                    b.HasOne("Orbit.Trust.Domain.Organization", "Organization")
+                        .WithMany()
+                        .HasForeignKey("OrganizationId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
                     b.HasOne("Orbit.Trust.Domain.ProductRegistry", "Product")
                         .WithMany()
                         .HasForeignKey("ProductId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
+                    b.HasOne("Orbit.Trust.Domain.ProductRegistry", null)
+                        .WithMany("PrivacyNotices")
+                        .HasForeignKey("ProductRegistryId");
+
                     b.HasOne("Orbit.Trust.Domain.Tenant", "Tenant")
                         .WithMany()
                         .HasForeignKey("TenantId")
                         .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("Organization");
 
                     b.Navigation("Product");
 
@@ -2734,13 +4523,35 @@ namespace Orbit.Trust.Infrastructure.Migrations
 
             modelBuilder.Entity("Orbit.Trust.Domain.PrivacyRequest", b =>
                 {
+                    b.HasOne("Orbit.Trust.Domain.Organization", "Organization")
+                        .WithMany()
+                        .HasForeignKey("OrganizationId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Orbit.Trust.Domain.ProductRegistry", "Product")
+                        .WithMany()
+                        .HasForeignKey("ProductId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("Orbit.Trust.Domain.Tenant", "Tenant")
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.HasOne("Orbit.Trust.Domain.Tenant", null)
                         .WithMany("PrivacyRequests")
-                        .HasForeignKey("TenantId");
+                        .HasForeignKey("TenantId1");
 
                     b.HasOne("Orbit.Trust.Domain.UserIdentity", null)
                         .WithMany("PrivacyRequests")
                         .HasForeignKey("UserIdentityId");
+
+                    b.Navigation("Organization");
+
+                    b.Navigation("Product");
+
+                    b.Navigation("Tenant");
                 });
 
             modelBuilder.Entity("Orbit.Trust.Domain.ProcessingActivity", b =>
@@ -2757,6 +4568,10 @@ namespace Orbit.Trust.Infrastructure.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
+                    b.HasOne("Orbit.Trust.Domain.ProductRegistry", null)
+                        .WithMany("ProcessingActivities")
+                        .HasForeignKey("ProductRegistryId");
+
                     b.HasOne("Orbit.Trust.Domain.Tenant", "Tenant")
                         .WithMany()
                         .HasForeignKey("TenantId")
@@ -2769,15 +4584,44 @@ namespace Orbit.Trust.Infrastructure.Migrations
                     b.Navigation("Tenant");
                 });
 
+            modelBuilder.Entity("Orbit.Trust.Domain.ProductRegistry", b =>
+                {
+                    b.HasOne("Orbit.Trust.Domain.Organization", "Organization")
+                        .WithMany("Products")
+                        .HasForeignKey("OrganizationId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Organization");
+                });
+
             modelBuilder.Entity("Orbit.Trust.Domain.RetentionPolicy", b =>
                 {
+                    b.HasOne("Orbit.Trust.Domain.Organization", "Organization")
+                        .WithMany()
+                        .HasForeignKey("OrganizationId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
                     b.HasOne("Orbit.Trust.Domain.ProductRegistry", "Product")
                         .WithMany()
-                        .HasForeignKey("ProductId");
+                        .HasForeignKey("ProductId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("Orbit.Trust.Domain.ProductRegistry", null)
+                        .WithMany("RetentionPolicies")
+                        .HasForeignKey("ProductRegistryId");
 
                     b.HasOne("Orbit.Trust.Domain.Tenant", "Tenant")
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("Orbit.Trust.Domain.Tenant", null)
                         .WithMany("RetentionPolicies")
-                        .HasForeignKey("TenantId");
+                        .HasForeignKey("TenantId1");
+
+                    b.Navigation("Organization");
 
                     b.Navigation("Product");
 
@@ -2786,26 +4630,49 @@ namespace Orbit.Trust.Infrastructure.Migrations
 
             modelBuilder.Entity("Orbit.Trust.Domain.Role", b =>
                 {
+                    b.HasOne("Orbit.Trust.Domain.Organization", "Organization")
+                        .WithMany()
+                        .HasForeignKey("OrganizationId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
                     b.HasOne("Orbit.Trust.Domain.Permission", null)
                         .WithMany("IncludingRoles")
-                        .HasForeignKey("PermissionCode");
+                        .HasForeignKey("PermissionId");
+
+                    b.Navigation("Organization");
                 });
 
             modelBuilder.Entity("Orbit.Trust.Domain.SecurityIncident", b =>
                 {
                     b.HasOne("Orbit.Trust.Domain.OperatorProfile", "Operator")
                         .WithMany()
-                        .HasForeignKey("OperatorId");
+                        .HasForeignKey("OperatorId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("Orbit.Trust.Domain.Organization", "Organization")
+                        .WithMany()
+                        .HasForeignKey("OrganizationId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
 
                     b.HasOne("Orbit.Trust.Domain.ProductRegistry", "Product")
                         .WithMany()
-                        .HasForeignKey("ProductId");
+                        .HasForeignKey("ProductId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("Orbit.Trust.Domain.ProductRegistry", null)
+                        .WithMany("SecurityIncidents")
+                        .HasForeignKey("ProductRegistryId");
 
                     b.HasOne("Orbit.Trust.Domain.Tenant", "Tenant")
                         .WithMany()
-                        .HasForeignKey("TenantId");
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.SetNull);
 
                     b.Navigation("Operator");
+
+                    b.Navigation("Organization");
 
                     b.Navigation("Product");
 
@@ -2814,9 +4681,26 @@ namespace Orbit.Trust.Infrastructure.Migrations
 
             modelBuilder.Entity("Orbit.Trust.Domain.ServiceClient", b =>
                 {
+                    b.HasOne("Orbit.Trust.Domain.Organization", "Organization")
+                        .WithMany()
+                        .HasForeignKey("OrganizationId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Orbit.Trust.Domain.Organization", null)
+                        .WithMany("ServiceClients")
+                        .HasForeignKey("OrganizationId1");
+
                     b.HasOne("Orbit.Trust.Domain.ProductRegistry", "Product")
                         .WithMany()
-                        .HasForeignKey("ProductId");
+                        .HasForeignKey("ProductId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("Orbit.Trust.Domain.ProductRegistry", null)
+                        .WithMany("ServiceClients")
+                        .HasForeignKey("ProductRegistryId");
+
+                    b.Navigation("Organization");
 
                     b.Navigation("Product");
                 });
@@ -2829,6 +4713,12 @@ namespace Orbit.Trust.Infrastructure.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
+                    b.HasOne("Orbit.Trust.Domain.Organization", "Organization")
+                        .WithMany()
+                        .HasForeignKey("OrganizationId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
                     b.HasOne("Orbit.Trust.Domain.Organization", "SubprocessorOrganization")
                         .WithMany()
                         .HasForeignKey("SubprocessorOrganizationId")
@@ -2837,16 +4727,28 @@ namespace Orbit.Trust.Infrastructure.Migrations
 
                     b.Navigation("DataProcessingAgreement");
 
+                    b.Navigation("Organization");
+
                     b.Navigation("SubprocessorOrganization");
                 });
 
             modelBuilder.Entity("Orbit.Trust.Domain.UserRole", b =>
                 {
+                    b.HasOne("Orbit.Trust.Domain.Organization", "Organization")
+                        .WithMany()
+                        .HasForeignKey("OrganizationId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
                     b.HasOne("Orbit.Trust.Domain.Role", "Role")
-                        .WithMany("UserRoles")
+                        .WithMany()
                         .HasForeignKey("RoleId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+
+                    b.HasOne("Orbit.Trust.Domain.Role", null)
+                        .WithMany("UserRoles")
+                        .HasForeignKey("RoleId1");
 
                     b.HasOne("Orbit.Trust.Domain.UserIdentity", "User")
                         .WithMany()
@@ -2854,9 +4756,16 @@ namespace Orbit.Trust.Infrastructure.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
+                    b.Navigation("Organization");
+
                     b.Navigation("Role");
 
                     b.Navigation("User");
+                });
+
+            modelBuilder.Entity("Orbit.Trust.Domain.CompliancePack", b =>
+                {
+                    b.Navigation("OrganizationPacks");
                 });
 
             modelBuilder.Entity("Orbit.Trust.Domain.ConsentNotice", b =>
@@ -2871,9 +4780,68 @@ namespace Orbit.Trust.Infrastructure.Migrations
                     b.Navigation("ConsentRecords");
                 });
 
+            modelBuilder.Entity("Orbit.Trust.Domain.JurisdictionRegistry", b =>
+                {
+                    b.Navigation("ChildJurisdictions");
+
+                    b.Navigation("LegalFrameworks");
+                });
+
+            modelBuilder.Entity("Orbit.Trust.Domain.LegalFrameworkRegistry", b =>
+                {
+                    b.Navigation("Amendments");
+
+                    b.Navigation("LegalRequirements");
+                });
+
+            modelBuilder.Entity("Orbit.Trust.Domain.LegalRequirement", b =>
+                {
+                    b.Navigation("ApplicabilityAssessments");
+
+                    b.Navigation("ComplianceMappings");
+
+                    b.Navigation("EffectiveDates");
+
+                    b.Navigation("EvidenceRequirements");
+
+                    b.Navigation("ReviewHistory");
+                });
+
+            modelBuilder.Entity("Orbit.Trust.Domain.Organization", b =>
+                {
+                    b.Navigation("Invitations");
+
+                    b.Navigation("Memberships");
+
+                    b.Navigation("OrganizationPacks");
+
+                    b.Navigation("Products");
+
+                    b.Navigation("ServiceClients");
+                });
+
             modelBuilder.Entity("Orbit.Trust.Domain.Permission", b =>
                 {
                     b.Navigation("IncludingRoles");
+                });
+
+            modelBuilder.Entity("Orbit.Trust.Domain.ProductRegistry", b =>
+                {
+                    b.Navigation("ComplianceEvidence");
+
+                    b.Navigation("DataInventory");
+
+                    b.Navigation("LegalRequirements");
+
+                    b.Navigation("PrivacyNotices");
+
+                    b.Navigation("ProcessingActivities");
+
+                    b.Navigation("RetentionPolicies");
+
+                    b.Navigation("SecurityIncidents");
+
+                    b.Navigation("ServiceClients");
                 });
 
             modelBuilder.Entity("Orbit.Trust.Domain.Role", b =>
@@ -2898,9 +4866,19 @@ namespace Orbit.Trust.Infrastructure.Migrations
 
             modelBuilder.Entity("Orbit.Trust.Domain.UserIdentity", b =>
                 {
+                    b.Navigation("AdminAuditLogs");
+
+                    b.Navigation("ComplianceEvidenceCreated");
+
                     b.Navigation("ConsentRecords");
 
+                    b.Navigation("EvidenceExportsApproved");
+
+                    b.Navigation("EvidenceExportsCreated");
+
                     b.Navigation("GrievanceCases");
+
+                    b.Navigation("Memberships");
 
                     b.Navigation("PrivacyRequests");
                 });

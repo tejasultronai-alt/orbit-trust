@@ -107,6 +107,32 @@ public class OrbitTrustDbContext : DbContext
 
     #endregion
 
+    #region DbSets — Phase 10 Compliance Pack Architecture
+
+    public virtual DbSet<JurisdictionRegistry> JurisdictionRegistry { get; set; }
+
+    public virtual DbSet<LegalFrameworkRegistry> LegalFrameworkRegistry { get; set; }
+
+    public virtual DbSet<LegalAmendment> LegalAmendment { get; set; }
+
+    public virtual DbSet<LegalSourceDocument> LegalSourceDocument { get; set; }
+
+    public virtual DbSet<LegalEffectiveDate> LegalEffectiveDate { get; set; }
+
+    public virtual DbSet<ComplianceMapping> ComplianceMapping { get; set; }
+
+    public virtual DbSet<ApplicabilityAssessment> ApplicabilityAssessment { get; set; }
+
+    public virtual DbSet<ComplianceEvidenceRequirement> ComplianceEvidenceRequirement { get; set; }
+
+    public virtual DbSet<ComplianceReviewHistory> ComplianceReviewHistory { get; set; }
+
+    public virtual DbSet<CompliancePack> CompliancePack { get; set; }
+
+    public virtual DbSet<OrganizationCompliancePack> OrganizationCompliancePack { get; set; }
+
+    #endregion
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
@@ -311,6 +337,21 @@ public class OrbitTrustDbContext : DbContext
         modelBuilder.Entity<ComplianceEvidence>().ToTable("compliance_evidence");
         modelBuilder.Entity<AdminAuditLog>().ToTable("admin_audit_logs");
 
+        // Table configurations — Phase 10 Compliance Pack Architecture
+        modelBuilder.Entity<JurisdictionRegistry>().ToTable("jurisdiction_registry");
+        modelBuilder.Entity<LegalFrameworkRegistry>().ToTable("legal_framework_registry");
+        modelBuilder.Entity<LegalAmendment>().ToTable("legal_amendments");
+        modelBuilder.Entity<LegalSourceDocument>().ToTable("legal_source_documents");
+        modelBuilder.Entity<LegalEffectiveDate>().ToTable("legal_effective_dates");
+        modelBuilder.Entity<ComplianceMapping>().ToTable("compliance_mappings");
+        modelBuilder.Entity<ApplicabilityAssessment>().ToTable("applicability_assessments");
+        modelBuilder.Entity<ComplianceEvidenceRequirement>().ToTable("compliance_evidence_requirements");
+        modelBuilder.Entity<ComplianceReviewHistory>().ToTable("compliance_review_history");
+        modelBuilder.Entity<LegalSourceDocument>().ToTable("legal_source_documents");
+        modelBuilder.Entity<LegalEffectiveDate>().ToTable("legal_effective_dates");
+        modelBuilder.Entity<CompliancePack>().ToTable("compliance_packs");
+        modelBuilder.Entity<OrganizationCompliancePack>().ToTable("organization_compliance_packs");
+
         // Entity Configurations — Core
         ConfigureOperatorProfile(modelBuilder);
         ConfigureProcessingActivity(modelBuilder);
@@ -347,6 +388,19 @@ public class OrbitTrustDbContext : DbContext
         ConfigureApiClientCredential(modelBuilder);
         ConfigureSecurityIncident(modelBuilder);
         ConfigureGrievanceCase(modelBuilder);
+
+        // Entity Configurations — Phase 10 Compliance Pack Architecture
+        ConfigureJurisdictionRegistry(modelBuilder);
+        ConfigureLegalFrameworkRegistry(modelBuilder);
+        ConfigureLegalAmendment(modelBuilder);
+        ConfigureLegalSourceDocument(modelBuilder);
+        ConfigureLegalEffectiveDate(modelBuilder);
+        ConfigureComplianceMapping(modelBuilder);
+        ConfigureApplicabilityAssessment(modelBuilder);
+        ConfigureComplianceEvidenceRequirement(modelBuilder);
+        ConfigureComplianceReviewHistory(modelBuilder);
+        ConfigureCompliancePack(modelBuilder);
+        ConfigureOrganizationCompliancePack(modelBuilder);
     }
 
     #region Entity Configurations — Core
@@ -1736,6 +1790,351 @@ public class OrbitTrustDbContext : DbContext
             .WithMany()
             .HasForeignKey(gc => gc.UserId)
             .OnDelete(DeleteBehavior.Cascade);
+    }
+
+    #endregion
+
+    #region Entity Configurations — Phase 10 Compliance Pack Architecture
+
+    private static void ConfigureJurisdictionRegistry(ModelBuilder modelBuilder)
+    {
+        modelBuilder.Entity<JurisdictionRegistry>()
+            .HasKey(j => j.Id);
+
+        modelBuilder.Entity<JurisdictionRegistry>()
+            .Property(j => j.Code)
+            .IsRequired()
+            .HasMaxLength(10);
+
+        modelBuilder.Entity<JurisdictionRegistry>()
+            .Property(j => j.Name)
+            .IsRequired()
+            .HasMaxLength(200);
+
+        modelBuilder.Entity<JurisdictionRegistry>()
+            .Property(j => j.Type)
+            .IsRequired()
+            .HasMaxLength(30);
+
+        modelBuilder.Entity<JurisdictionRegistry>()
+            .Property(j => j.IsActive)
+            .HasDefaultValue(true);
+
+        modelBuilder.Entity<JurisdictionRegistry>()
+            .HasOne(j => j.ParentJurisdiction)
+            .WithMany(j => j.ChildJurisdictions)
+            .HasForeignKey(j => j.ParentJurisdictionId)
+            .OnDelete(DeleteBehavior.SetNull);
+    }
+
+    private static void ConfigureLegalFrameworkRegistry(ModelBuilder modelBuilder)
+    {
+        modelBuilder.Entity<LegalFrameworkRegistry>()
+            .HasKey(lf => lf.Id);
+
+        modelBuilder.Entity<LegalFrameworkRegistry>()
+            .Property(lf => lf.Code)
+            .IsRequired()
+            .HasMaxLength(50);
+
+        modelBuilder.Entity<LegalFrameworkRegistry>()
+            .Property(lf => lf.Name)
+            .IsRequired()
+            .HasMaxLength(300);
+
+        modelBuilder.Entity<LegalFrameworkRegistry>()
+            .Property(lf => lf.Type)
+            .IsRequired()
+            .HasMaxLength(30);
+
+        modelBuilder.Entity<LegalFrameworkRegistry>()
+            .Property(lf => lf.IsInForce)
+            .HasDefaultValue(true);
+
+        modelBuilder.Entity<LegalFrameworkRegistry>()
+            .HasOne(lf => lf.Jurisdiction)
+            .WithMany(j => j.LegalFrameworks)
+            .HasForeignKey(lf => lf.JurisdictionId)
+            .OnDelete(DeleteBehavior.Restrict);
+    }
+
+    private static void ConfigureLegalAmendment(ModelBuilder modelBuilder)
+    {
+        modelBuilder.Entity<LegalAmendment>()
+            .HasKey(a => a.Id);
+
+        modelBuilder.Entity<LegalAmendment>()
+            .Property(a => a.AmendmentNumber)
+            .IsRequired()
+            .HasMaxLength(100);
+
+        modelBuilder.Entity<LegalAmendment>()
+            .Property(a => a.GazetteReference)
+            .IsRequired()
+            .HasMaxLength(300);
+
+        modelBuilder.Entity<LegalAmendment>()
+            .Property(a => a.IsProcessed)
+            .HasDefaultValue(false);
+
+        modelBuilder.Entity<LegalAmendment>()
+            .HasOne(a => a.LegalFramework)
+            .WithMany(lf => lf.Amendments)
+            .HasForeignKey(a => a.LegalFrameworkId)
+            .OnDelete(DeleteBehavior.Cascade);
+    }
+
+    private static void ConfigureLegalSourceDocument(ModelBuilder modelBuilder)
+    {
+        modelBuilder.Entity<LegalSourceDocument>()
+            .HasKey(d => d.Id);
+
+        modelBuilder.Entity<LegalSourceDocument>()
+            .Property(d => d.DocumentType)
+            .IsRequired()
+            .HasMaxLength(30);
+
+        modelBuilder.Entity<LegalSourceDocument>()
+            .Property(d => d.Reference)
+            .IsRequired()
+            .HasMaxLength(200);
+
+        modelBuilder.Entity<LegalSourceDocument>()
+            .Property(d => d.Title)
+            .IsRequired()
+            .HasMaxLength(500);
+
+        modelBuilder.Entity<LegalSourceDocument>()
+            .Property(d => d.IsVerified)
+            .HasDefaultValue(false);
+
+        modelBuilder.Entity<LegalSourceDocument>()
+            .HasOne(d => d.Jurisdiction)
+            .WithMany()
+            .HasForeignKey(d => d.JurisdictionId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        modelBuilder.Entity<LegalSourceDocument>()
+            .HasOne(d => d.LegalFramework)
+            .WithMany()
+            .HasForeignKey(d => d.LegalFrameworkId)
+            .OnDelete(DeleteBehavior.SetNull);
+    }
+
+    private static void ConfigureLegalEffectiveDate(ModelBuilder modelBuilder)
+    {
+        modelBuilder.Entity<LegalEffectiveDate>()
+            .HasKey(d => d.Id);
+
+        modelBuilder.Entity<LegalEffectiveDate>()
+            .Property(d => d.ProvisionReference)
+            .IsRequired()
+            .HasMaxLength(200);
+
+        modelBuilder.Entity<LegalEffectiveDate>()
+            .Property(d => d.EffectiveDate)
+            .IsRequired();
+
+        modelBuilder.Entity<LegalEffectiveDate>()
+            .Property(d => d.IsEffective)
+            .HasDefaultValue(false);
+
+        modelBuilder.Entity<LegalEffectiveDate>()
+            .HasOne(d => d.LegalFramework)
+            .WithMany()
+            .HasForeignKey(d => d.LegalFrameworkId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        modelBuilder.Entity<LegalEffectiveDate>()
+            .HasOne(d => d.LegalRequirement)
+            .WithMany()
+            .HasForeignKey(d => d.LegalRequirementId)
+            .OnDelete(DeleteBehavior.SetNull);
+    }
+
+    private static void ConfigureComplianceMapping(ModelBuilder modelBuilder)
+    {
+        modelBuilder.Entity<ComplianceMapping>()
+            .HasKey(cm => cm.Id);
+
+        modelBuilder.Entity<ComplianceMapping>()
+            .Property(cm => cm.SoftwareCapability)
+            .IsRequired()
+            .HasMaxLength(200);
+
+        modelBuilder.Entity<ComplianceMapping>()
+            .Property(cm => cm.ImplementationStatus)
+            .IsRequired()
+            .HasMaxLength(30)
+            .HasDefaultValue("not_implemented");
+
+        modelBuilder.Entity<ComplianceMapping>()
+            .Property(cm => cm.VerificationStatus)
+            .IsRequired()
+            .HasMaxLength(30)
+            .HasDefaultValue("not_verified");
+
+        modelBuilder.Entity<ComplianceMapping>()
+            .HasOne(cm => cm.LegalRequirement)
+            .WithMany(lr => lr.ComplianceMappings)
+            .HasForeignKey(cm => cm.LegalRequirementId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        modelBuilder.Entity<ComplianceMapping>()
+            .HasOne(cm => cm.Organization)
+            .WithMany()
+            .HasForeignKey(cm => cm.OrganizationId)
+            .OnDelete(DeleteBehavior.SetNull);
+    }
+
+    private static void ConfigureApplicabilityAssessment(ModelBuilder modelBuilder)
+    {
+        modelBuilder.Entity<ApplicabilityAssessment>()
+            .HasKey(aa => aa.Id);
+
+        modelBuilder.Entity<ApplicabilityAssessment>()
+            .Property(aa => aa.AssessmentResult)
+            .IsRequired()
+            .HasMaxLength(30)
+            .HasDefaultValue("PENDING_ASSESSMENT");
+
+        modelBuilder.Entity<ApplicabilityAssessment>()
+            .HasOne(aa => aa.LegalRequirement)
+            .WithMany(lr => lr.ApplicabilityAssessments)
+            .HasForeignKey(aa => aa.LegalRequirementId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        modelBuilder.Entity<ApplicabilityAssessment>()
+            .HasOne(aa => aa.Organization)
+            .WithMany()
+            .HasForeignKey(aa => aa.OrganizationId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        modelBuilder.Entity<ApplicabilityAssessment>()
+            .HasOne(aa => aa.Product)
+            .WithMany()
+            .HasForeignKey(aa => aa.ProductId)
+            .OnDelete(DeleteBehavior.SetNull);
+
+        modelBuilder.Entity<ApplicabilityAssessment>()
+            .HasOne(aa => aa.ProcessingActivity)
+            .WithMany()
+            .HasForeignKey(aa => aa.ProcessingActivityId)
+            .OnDelete(DeleteBehavior.SetNull);
+    }
+
+    private static void ConfigureComplianceEvidenceRequirement(ModelBuilder modelBuilder)
+    {
+        modelBuilder.Entity<ComplianceEvidenceRequirement>()
+            .HasKey(e => e.Id);
+
+        modelBuilder.Entity<ComplianceEvidenceRequirement>()
+            .Property(e => e.EvidenceType)
+            .IsRequired()
+            .HasMaxLength(50);
+
+        modelBuilder.Entity<ComplianceEvidenceRequirement>()
+            .Property(e => e.Description)
+            .IsRequired()
+            .HasMaxLength(500);
+
+        modelBuilder.Entity<ComplianceEvidenceRequirement>()
+            .Property(e => e.IsMandatory)
+            .HasDefaultValue(true);
+
+        modelBuilder.Entity<ComplianceEvidenceRequirement>()
+            .Property(e => e.IsAutoGeneratable)
+            .HasDefaultValue(false);
+
+        modelBuilder.Entity<ComplianceEvidenceRequirement>()
+            .HasOne(e => e.LegalRequirement)
+            .WithMany(lr => lr.EvidenceRequirements)
+            .HasForeignKey(e => e.LegalRequirementId)
+            .OnDelete(DeleteBehavior.Cascade);
+    }
+
+    private static void ConfigureComplianceReviewHistory(ModelBuilder modelBuilder)
+    {
+        modelBuilder.Entity<ComplianceReviewHistory>()
+            .HasKey(r => r.Id);
+
+        modelBuilder.Entity<ComplianceReviewHistory>()
+            .Property(r => r.ReviewType)
+            .IsRequired()
+            .HasMaxLength(30);
+
+        modelBuilder.Entity<ComplianceReviewHistory>()
+            .Property(r => r.NewStatus)
+            .IsRequired()
+            .HasMaxLength(30);
+
+        modelBuilder.Entity<ComplianceReviewHistory>()
+            .HasOne(r => r.LegalRequirement)
+            .WithMany(lr => lr.ReviewHistory)
+            .HasForeignKey(r => r.LegalRequirementId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        modelBuilder.Entity<ComplianceReviewHistory>()
+            .HasOne(r => r.Organization)
+            .WithMany()
+            .HasForeignKey(r => r.OrganizationId)
+            .OnDelete(DeleteBehavior.Restrict);
+    }
+
+    private static void ConfigureCompliancePack(ModelBuilder modelBuilder)
+    {
+        modelBuilder.Entity<CompliancePack>()
+            .HasKey(cp => cp.Id);
+
+        modelBuilder.Entity<CompliancePack>()
+            .Property(cp => cp.Code)
+            .IsRequired()
+            .HasMaxLength(100);
+
+        modelBuilder.Entity<CompliancePack>()
+            .Property(cp => cp.Name)
+            .IsRequired()
+            .HasMaxLength(200);
+
+        modelBuilder.Entity<CompliancePack>()
+            .Property(cp => cp.IsEnabled)
+            .HasDefaultValue(false);
+
+        modelBuilder.Entity<CompliancePack>()
+            .Property(cp => cp.IsCorePack)
+            .HasDefaultValue(false);
+
+        modelBuilder.Entity<CompliancePack>()
+            .HasOne(cp => cp.Jurisdiction)
+            .WithMany()
+            .HasForeignKey(cp => cp.JurisdictionId)
+            .OnDelete(DeleteBehavior.Restrict);
+    }
+
+    private static void ConfigureOrganizationCompliancePack(ModelBuilder modelBuilder)
+    {
+        modelBuilder.Entity<OrganizationCompliancePack>()
+            .HasKey(ocp => ocp.Id);
+
+        modelBuilder.Entity<OrganizationCompliancePack>()
+            .Property(ocp => ocp.IsEnabled)
+            .HasDefaultValue(false);
+
+        modelBuilder.Entity<OrganizationCompliancePack>()
+            .HasOne(ocp => ocp.Organization)
+            .WithMany(o => o.OrganizationPacks)
+            .HasForeignKey(ocp => ocp.OrganizationId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        modelBuilder.Entity<OrganizationCompliancePack>()
+            .HasOne(ocp => ocp.CompliancePack)
+            .WithMany(cp => cp.OrganizationPacks)
+            .HasForeignKey(ocp => ocp.CompliancePackId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        modelBuilder.Entity<OrganizationCompliancePack>()
+            .HasIndex(ocp => new { ocp.OrganizationId, ocp.CompliancePackId })
+            .IsUnique();
     }
 
     #endregion

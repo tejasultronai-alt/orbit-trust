@@ -11,6 +11,7 @@ namespace Orbit.Trust.Domain;
 /// All effective dates are configurable and traceable to Gazette notifications.
 /// Versioned: previous records preserved when new versions are added.
 /// Scoped to an organization (optional for global requirements).
+/// Linked to LegalFrameworkRegistry for jurisdiction-specific compliance packs.
 /// </summary>
 public class LegalRequirement
 {
@@ -21,9 +22,22 @@ public class LegalRequirement
     public Guid Id { get; set; }
 
     /// <summary>
+    /// Foreign key to LegalFrameworkRegistry.
+    /// </summary>
+    [Required]
+    public Guid LegalFrameworkId { get; set; }
+
+    /// <summary>
     /// Foreign key to Organization (optional — some requirements are global).
     /// </summary>
     public Guid? OrganizationId { get; set; }
+
+    /// <summary>
+    /// Requirement code/identifier within the framework (e.g., 'DPDP-S7-1', 'GDPR-A6-1').
+    /// </summary>
+    [Required]
+    [MaxLength(100)]
+    public string RequirementCode { get; set; } = string.Empty;
 
     /// <summary>
     /// Act number, e.g., 'Act 26 of 2023', 'Digital Personal Data Protection Act'.
@@ -125,6 +139,12 @@ public class LegalRequirement
     public Guid? TenantId { get; set; }
 
     /// <summary>
+    /// Navigation property to LegalFrameworkRegistry.
+    /// </summary>
+    [ForeignKey("LegalFrameworkId")]
+    public virtual LegalFrameworkRegistry? LegalFramework { get; set; }
+
+    /// <summary>
     /// Navigation property to Organization.
     /// </summary>
     [ForeignKey("OrganizationId")]
@@ -141,5 +161,29 @@ public class LegalRequirement
     /// </summary>
     [ForeignKey("TenantId")]
     public virtual Tenant? Tenant { get; set; }
-}
 
+    /// <summary>
+    /// Navigation: Compliance mappings for this requirement.
+    /// </summary>
+    public virtual ICollection<ComplianceMapping> ComplianceMappings { get; set; } = new List<ComplianceMapping>();
+
+    /// <summary>
+    /// Navigation: Applicability assessments for this requirement.
+    /// </summary>
+    public virtual ICollection<ApplicabilityAssessment> ApplicabilityAssessments { get; set; } = new List<ApplicabilityAssessment>();
+
+    /// <summary>
+    /// Navigation: Evidence requirements for this requirement.
+    /// </summary>
+    public virtual ICollection<ComplianceEvidenceRequirement> EvidenceRequirements { get; set; } = new List<ComplianceEvidenceRequirement>();
+
+    /// <summary>
+    /// Navigation: Review history for this requirement.
+    /// </summary>
+    public virtual ICollection<ComplianceReviewHistory> ReviewHistory { get; set; } = new List<ComplianceReviewHistory>();
+
+    /// <summary>
+    /// Navigation: Legal effective dates for this requirement.
+    /// </summary>
+    public virtual ICollection<LegalEffectiveDate> EffectiveDates { get; set; } = new List<LegalEffectiveDate>();
+}

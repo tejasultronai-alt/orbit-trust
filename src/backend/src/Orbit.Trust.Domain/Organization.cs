@@ -161,4 +161,9 @@ public class Organization
     /// Navigation: Organization invitations.
     /// </summary>
     public virtual ICollection<OrganizationInvitation> Invitations { get; set; } = new List<OrganizationInvitation>();
+
+    /// <summary>
+    /// Navigation: Organization compliance packs.
+    /// </summary>
+    public virtual ICollection<OrganizationCompliancePack> OrganizationPacks { get; set; } = new List<OrganizationCompliancePack>();
 }
