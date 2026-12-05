@@ -1,0 +1,56 @@
+# CODEOWNERS
+# 
+# This file defines who owns which parts of the codebase.
+# When a PR modifies files matching these patterns, the listed owners
+# will be automatically requested for review.
+#
+# For the initial project stage, the founder/maintainer owns everything.
+# As the community grows, ownership will be distributed.
+
+# Global ownership - Project Founder / BDFL
+* @orbit-trust-founder
+
+# Core Platform
+/src/backend/src/Orbit.Trust.Api/ @orbit-trust-founder
+/src/backend/src/Orbit.Trust.Application/ @orbit-trust-founder
+/src/backend/src/Orbit.Trust.Domain/ @orbit-trust-founder
+/src/backend/src/Orbit.Trust.Identity/ @orbit-trust-founder
+/src/backend/src/Orbit.Trust.Infrastructure/ @orbit-trust-founder
+/src/backend/src/Orbit.Trust.Contracts/ @orbit-trust-founder
+
+# SDKs
+/src/sdks/dotnet/Orbit.Trust.Sdk/ @orbit-trust-founder
+
+# Compliance Packs
+/src/compliance/ @orbit-trust-founder
+
+# Sample Applications
+/examples/ @orbit-trust-founder
+
+# Tests
+/tests/ @orbit-trust-founder
+
+# Infrastructure & Deployment
+/docker-compose.yml @orbit-trust-founder
+/src/backend/Dockerfile @orbit-trust-founder
+/deployment/ @orbit-trust-founder
+
+# CI/CD
+/.github/workflows/ @orbit-trust-founder
+/.github/dependabot.yml @orbit-trust-founder
+
+# Documentation
+/docs/ @orbit-trust-founder
+/README.md @orbit-trust-founder
+/CHANGELOG.md @orbit-trust-founder
+
+# Governance & Community
+/CONTRIBUTING.md @orbit-trust-founder
+/CODE_OF_CONDUCT.md @orbit-trust-founder
+/GOVERNANCE.md @orbit-trust-founder
+/SECURITY.md @orbit-trust-founder
+/SUPPORT.md @orbit-trust-founder
+/ROADMAP.md @orbit-trust-founder
+
+# Security - Private reporting to security team
+# (No public code owners for security issues)

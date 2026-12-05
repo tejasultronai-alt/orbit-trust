@@ -1,0 +1,150 @@
+name: Bug Report
+description: Report a bug in ORBIT TRUST
+title: "[Bug]: "
+labels: ["bug", "triage"]
+assignees: []
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting a bug! Please fill out the sections below to help us understand and fix the issue.
+
+  - type: checkboxes
+    id: prerequisites
+    attributes:
+      label: Prerequisites
+      description: Please confirm the following before submitting
+      options:
+        - label: I have searched existing issues and this is not a duplicate
+          required: true
+        - label: I am using the latest version of ORBIT TRUST
+          required: true
+        - label: I have read the [CONTRIBUTING.md](../../CONTRIBUTING.md) guidelines
+          required: true
+
+  - type: dropdown
+    id: component
+    attributes:
+      label: Affected Component
+      description: Which part of ORBIT TRUST is affected?
+      options:
+        - Orbit.Trust.Api (Web API)
+        - Orbit.Trust.Application (Application layer)
+        - Orbit.Trust.Domain (Domain entities)
+        - Orbit.Trust.Identity (OpenIddict integration)
+        - Orbit.Trust.Infrastructure (EF Core, PostgreSQL)
+        - Orbit.Trust.Sdk (.NET SDK)
+        - SamplePrivacyApp (Example app)
+        - Docker / Deployment
+        - Documentation
+        - CI/CD / GitHub Actions
+        - Compliance Packs (India DPDP, etc.)
+        - Other
+    validations:
+      required: true
+
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: ORBIT TRUST version (git tag, commit SHA, or "main")
+      placeholder: "v1.0.0 or main@abc123"
+    validations:
+      required: true
+
+  - type: input
+    id: environment
+    attributes:
+      label: Environment
+      description: Where did you encounter the bug?
+      placeholder: "Docker Compose local / Kubernetes / Azure / AWS / Other"
+    validations:
+      required: true
+
+  - type: textarea
+    id: description
+    attributes:
+      label: Bug Description
+      description: Clear and concise description of the bug
+      placeholder: What happened? What did you expect to happen?
+    validations:
+      required: true
+
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Steps to Reproduce
+      description: Minimal steps to reproduce the bug
+      placeholder: |
+        1. Start ORBIT TRUST with `docker compose up -d`
+        2. Call `POST /api/consents` with...
+        3. Observe error...
+      render: markdown
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected Behavior
+      description: What should happen?
+      placeholder: The consent should be recorded successfully...
+    validations:
+      required: true
+
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual Behavior
+      description: What actually happens?
+      placeholder: Returns 500 Internal Server Error with...
+    validations:
+      required: true
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs / Error Messages
+      description: Paste relevant logs, stack traces, or error messages
+      render: text
+      placeholder: |
+        [ERROR] 2026-12-05 10:30:00 Unhandled exception...
+        at Orbit.Trust.Api.Controllers.ConsentsController.CreateConsent...
+
+  - type: textarea
+    id: additional
+    attributes:
+      label: Additional Context
+      description: Any other information, configuration, or screenshots
+      placeholder: |
+        - Database: PostgreSQL 16
+        - .NET Version: 10.0.15
+        - Browser: Chrome 120 (if UI related)
+
+  - type: checkboxes
+    id: security
+    attributes:
+      label: Security Impact
+      description: Does this bug have security implications?
+      options:
+        - label: This bug could expose sensitive data
+          required: false
+        - label: This bug could allow unauthorized access
+          required: false
+        - label: This bug could cause data loss
+          required: false
+        - label: No known security impact
+          required: false
+
+  - type: dropdown
+    id: severity
+    attributes:
+      label: Severity
+      description: How severe is this bug?
+      options:
+        - Critical (data loss, security breach, system down)
+        - High (major feature broken, no workaround)
+        - Medium (feature partially broken, workaround exists)
+        - Low (minor issue, cosmetic, documentation)
+    validations:
+      required: true
