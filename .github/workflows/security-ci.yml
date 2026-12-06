@@ -264,3 +264,18 @@ jobs:
           echo "- Deprecated packages report (artifact)" >> $GITHUB_STEP_SUMMARY
           echo "- License report (artifact)" >> $GITHUB_STEP_SUMMARY
           echo "- CodeQL SARIF results" >> $GITHUB_STEP_SUMMARY
+
+      - name: Enforce required security results
+        env:
+          NUGET_SCAN_RESULT: ${{ needs.nuget-vulnerability-scan.result }}
+          CODEQL_RESULT: ${{ needs.codeql-analysis.result }}
+          DEPENDENCY_REVIEW_RESULT: ${{ needs.dependency-review.result }}
+          SECRET_SCAN_RESULT: ${{ needs.secret-scanning.result }}
+          DEPRECATED_REPORT_RESULT: ${{ needs.deprecated-dependency-report.result }}
+          LICENSE_RESULT: ${{ needs.license-compliance.result }}
+        shell: bash
+        run: |
+          if [[ "$NUGET_SCAN_RESULT" != "success" || "$CODEQL_RESULT" != "success" || ( "$DEPENDENCY_REVIEW_RESULT" != "success" && "$DEPENDENCY_REVIEW_RESULT" != "skipped" ) || "$SECRET_SCAN_RESULT" != "success" || "$DEPRECATED_REPORT_RESULT" != "success" || "$LICENSE_RESULT" != "success" ]]; then
+            echo "::error::One or more required security jobs did not succeed."
+            exit 1
+          fi

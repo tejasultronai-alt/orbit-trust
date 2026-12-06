@@ -1,43 +1,52 @@
 version: 2
+
 updates:
-  # NuGet dependencies
+  # NuGet projects across the repository.
   - package-ecosystem: "nuget"
-    directory: "/"
+    directories:
+      - "/examples/SamplePrivacyApp"
+      - "/src/adapter"
+      - "/src/backend/src/Orbit.Trust.Api"
+      - "/src/backend/src/Orbit.Trust.Application"
+      - "/src/backend/src/Orbit.Trust.Contracts"
+      - "/src/backend/src/Orbit.Trust.Domain"
+      - "/src/backend/src/Orbit.Trust.Identity"
+      - "/src/backend/src/Orbit.Trust.Infrastructure"
+      - "/src/sdks/dotnet/Orbit.Trust.Sdk"
     schedule:
       interval: "weekly"
       day: "monday"
       time: "09:00"
-      timezone: "UTC"
+      timezone: "Etc/UTC"
     groups:
       openiddict:
         patterns:
           - "OpenIddict*"
         update-types:
-          - "minor"
-          - "patch"
+          - "version-update:semver-minor"
+          - "version-update:semver-patch"
       efcore:
         patterns:
           - "Microsoft.EntityFrameworkCore*"
         update-types:
-          - "minor"
-          - "patch"
+          - "version-update:semver-minor"
+          - "version-update:semver-patch"
       microsoft-extensions:
         patterns:
           - "Microsoft.Extensions.*"
         update-types:
-          - "minor"
-          - "patch"
+          - "version-update:semver-minor"
+          - "version-update:semver-patch"
       aspnetcore:
         patterns:
           - "Microsoft.AspNetCore.*"
         update-types:
-          - "minor"
-          - "patch"
+          - "version-update:semver-minor"
+          - "version-update:semver-patch"
       security:
+        applies-to: "security-updates"
         patterns:
           - "*"
-        update-types:
-          - "security"
     commit-message:
       prefix: "deps(nuget)"
       prefix-development: "deps(nuget)"
@@ -46,21 +55,20 @@ updates:
       - "dependencies"
       - "nuget"
     open-pull-requests-limit: 15
-    commit-message:
-      prefix: "deps(nuget)"
     rebase-strategy: "auto"
 
-  # GitHub Actions
+  # GitHub Actions used by CI/CD workflows.
   - package-ecosystem: "github-actions"
     directory: "/"
     schedule:
       interval: "weekly"
       day: "monday"
       time: "09:00"
-      timezone: "UTC"
+      timezone: "Etc/UTC"
     groups:
       actions:
-        patterns: ["*"]
+        patterns:
+          - "*"
     commit-message:
       prefix: "deps(actions)"
     labels:
@@ -68,36 +76,17 @@ updates:
       - "github-actions"
     open-pull-requests-limit: 10
 
-  # Docker
+  # The API Dockerfile is maintained under src/backend.
   - package-ecosystem: "docker"
-    directory: "/"
+    directory: "/src/backend"
     schedule:
       interval: "weekly"
       day: "monday"
       time: "09:00"
-      timezone: "UTC"
+      timezone: "Etc/UTC"
     commit-message:
       prefix: "deps(docker)"
     labels:
       - "dependencies"
       - "docker"
-    open-pull-requests-limit: 5
-
-  # npm (for TypeScript SDK when available)
-  - package-ecosystem: "npm"
-    directory: "src/sdks/typescript"
-    schedule:
-      interval: "weekly"
-      day: "monday"
-      time: "09:00"
-      timezone: "UTC"
-    groups:
-      sdk:
-        patterns: ["@orbit-trust/*", "zod", "axios"]
-    commit-message:
-      prefix: "deps(npm)"
-    labels:
-      - "dependencies"
-      - "npm"
-      - "typescript"
     open-pull-requests-limit: 5

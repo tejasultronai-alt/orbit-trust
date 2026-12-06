@@ -326,3 +326,18 @@ jobs:
           echo "- SBOM (CycloneDX + SPDX)" >> $GITHUB_STEP_SUMMARY
           echo "- Provenance attestation" >> $GITHUB_STEP_SUMMARY
           echo "- Security scan (Trivy)" >> $GITHUB_STEP_SUMMARY
+
+      - name: Enforce required Docker CI results
+        env:
+          DOCKERFILE_RESULT: ${{ needs.validate-dockerfile.result }}
+          IMAGE_BUILD_RESULT: ${{ needs.build-api-image.result }}
+          COMPOSE_VALIDATION_RESULT: ${{ needs.compose-validation.result }}
+          COMPOSE_INTEGRATION_RESULT: ${{ needs.compose-integration-test.result }}
+          SECURITY_SCAN_RESULT: ${{ needs.security-scan.result }}
+          PUBLISH_IMAGE_RESULT: ${{ needs.publish-api-image.result }}
+        shell: bash
+        run: |
+          if [[ "$DOCKERFILE_RESULT" != "success" || "$IMAGE_BUILD_RESULT" != "success" || "$COMPOSE_VALIDATION_RESULT" != "success" || "$COMPOSE_INTEGRATION_RESULT" != "success" || "$SECURITY_SCAN_RESULT" != "success" || ( "$PUBLISH_IMAGE_RESULT" != "success" && "$PUBLISH_IMAGE_RESULT" != "skipped" ) ]]; then
+            echo "::error::One or more required Docker CI jobs did not succeed."
+            exit 1
+          fi

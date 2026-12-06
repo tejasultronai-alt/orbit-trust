@@ -316,3 +316,15 @@ jobs:
           echo "- .NET SBOM (SPDX + CycloneDX)" >> $GITHUB_STEP_SUMMARY
           echo "- Docker Image SBOM (SPDX + CycloneDX)" >> $GITHUB_STEP_SUMMARY
           echo "- npm SBOM (SPDX) - when available" >> $GITHUB_STEP_SUMMARY
+
+      - name: Enforce required SBOM results
+        env:
+          DOTNET_SBOM_RESULT: ${{ needs.dotnet-sbom.result }}
+          DOCKER_SBOM_RESULT: ${{ needs.docker-sbom.result }}
+          NPM_SBOM_RESULT: ${{ needs.npm-sbom.result }}
+        shell: bash
+        run: |
+          if [[ "$DOTNET_SBOM_RESULT" != "success" || "$DOCKER_SBOM_RESULT" != "success" || ( "$NPM_SBOM_RESULT" != "success" && "$NPM_SBOM_RESULT" != "skipped" ) ]]; then
+            echo "::error::One or more required SBOM jobs did not succeed."
+            exit 1
+          fi

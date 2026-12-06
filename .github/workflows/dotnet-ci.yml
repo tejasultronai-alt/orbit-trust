@@ -222,3 +222,16 @@ jobs:
           echo "**Artifacts:**" >> $GITHUB_STEP_SUMMARY
           echo "- Unit test results (artifact)" >> $GITHUB_STEP_SUMMARY
           echo "- Integration test results (artifact)" >> $GITHUB_STEP_SUMMARY
+
+      - name: Enforce required .NET CI results
+        env:
+          BUILD_AND_TEST_RESULT: ${{ needs.build-and-test.result }}
+          INTEGRATION_TESTS_RESULT: ${{ needs.integration-tests.result }}
+          CODEQL_RESULT: ${{ needs.codeql-analysis.result }}
+          DOCKER_BUILD_RESULT: ${{ needs.docker-build.result }}
+        shell: bash
+        run: |
+          if [[ "$BUILD_AND_TEST_RESULT" != "success" || "$INTEGRATION_TESTS_RESULT" != "success" || "$CODEQL_RESULT" != "success" || "$DOCKER_BUILD_RESULT" != "success" ]]; then
+            echo "::error::One or more required .NET CI jobs did not succeed."
+            exit 1
+          fi
