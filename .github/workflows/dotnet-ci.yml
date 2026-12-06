@@ -166,7 +166,7 @@ jobs:
         uses: github/codeql-action/analyze@v3
         with:
           category: "/language:${{ matrix.language }}"
-          upload: true
+          upload: ${{ github.event_name != 'pull_request' }}
 
   docker-build:
     name: Docker Build Validation

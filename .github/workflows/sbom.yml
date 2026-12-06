@@ -112,6 +112,7 @@ jobs:
           retention-days: 90
 
       - name: Attest SBOM
+        if: github.event_name != 'pull_request'
         uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6
         with:
           subject-path: dotnet-sbom.spdx.json
@@ -204,6 +205,7 @@ jobs:
           retention-days: 90
 
       - name: Attest Docker SBOM
+        if: github.event_name != 'pull_request'
         uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6
         with:
           subject-path: docker-sbom.spdx.json

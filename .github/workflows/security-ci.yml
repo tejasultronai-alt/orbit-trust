@@ -106,7 +106,7 @@ jobs:
         uses: github/codeql-action/analyze@v3
         with:
           category: "/language:${{ matrix.language }}"
-          upload: true
+          upload: ${{ github.event_name != 'pull_request' }}
 
   dependency-review:
     name: Dependency Review
@@ -114,7 +114,6 @@ jobs:
     timeout-minutes: 10
     permissions:
       contents: read
-      pull-requests: write
     if: github.event_name == 'pull_request'
 
     steps:
