@@ -76,22 +76,22 @@ jobs:
           syft-version: ${{ env.SYFT_VERSION }}
 
       - name: Attest API DLL provenance
-        uses: actions/attest-build-provenance@badbb428b0055a04f53d6ce00bda98cf1c04e56e
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6
         with:
           subject-path: artifacts/api/Orbit.Trust.Api.dll
 
       - name: Attest SDK DLL provenance
-        uses: actions/attest-build-provenance@badbb428b0055a04f53d6ce00bda98cf1c04e56e
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6
         with:
           subject-path: artifacts/sdk/Orbit.Trust.Sdk.dll
 
       - name: Attest SDK NuGet package provenance
-        uses: actions/attest-build-provenance@badbb428b0055a04f53d6ce00bda98cf1c04e56e
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6
         with:
           subject-path: artifacts/sdk/Orbit.Trust.Sdk.*.nupkg
 
       - name: Attest SBOM provenance
-        uses: actions/attest-build-provenance@badbb428b0055a04f53d6ce00bda98cf1c04e56e
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6
         with:
           subject-path: sbom.spdx.json
 
