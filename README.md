@@ -4,7 +4,7 @@ Open Source Privacy, Identity, Consent, Audit and Compliance Infrastructure for 
 
 ## Current Status
 
-**ORBIT TRUST is an open source privacy and compliance platform in public preview.** Core features are implemented and documented. CI/CD pipelines are being validated.
+**ORBIT TRUST v1.0.0 is the first public GitHub source release.** It includes the .NET 10 API, PostgreSQL-backed storage, OAuth 2.0 / OpenID Connect integration, consent and privacy workflows, and an independent sample application. CI verifies builds, dependency policies, containers, security scans and SBOM generation. Dedicated unit and integration test projects are not included in this release yet. ORBIT TRUST is a software implementation aid, not legal advice or a guarantee of regulatory compliance.
 
 ### Completed Phases
 
@@ -15,7 +15,7 @@ Open Source Privacy, Identity, Consent, Audit and Compliance Infrastructure for 
 | **Phase 10** | ✅ Complete | Open Source Release Preparation (11 steps: generic architecture, multi-org isolation, India DPDP, SDK, docs, security audit, supply chain, CI/CD, provenance) |
 | **Phase 11** | ✅ Complete | GitHub Actions CI/CD & Automated Quality Gates (6 workflows, security, SBOM, provenance, release verification) |
 | **Phase 12** | ✅ Complete | Developer Community Foundation & Independent Sample Application (SamplePrivacyApp, quick start, templates, governance, recognition) |
-| **Phase 13** | 🔄 In Progress | Public GitHub Repository & CI Validation |
+| **Phase 13** | ? Complete | Public GitHub Repository, release automation, and CI validation |
 
 ## Features
 
@@ -110,17 +110,11 @@ dotnet run
 docker compose up -d
 ```
 
-### SDK Installation
+### SDK Status
 
-#### .NET
-```bash
-dotnet add package Orbit.Trust.Sdk
-```
-
-#### TypeScript/JavaScript
-```bash
-npm install @orbit-trust/sdk
-```
+- **.NET SDK source:** `src/sdks/dotnet/Orbit.Trust.Sdk/`. Build it with `dotnet build src/sdks/dotnet/Orbit.Trust.Sdk/Orbit.Trust.Sdk.csproj --configuration Release`.
+- **NuGet.org:** A public NuGet package is not part of the v1.0.0 release.
+- **TypeScript/JavaScript:** An npm package is not published; see the roadmap for planned SDK work.
 
 ## Documentation
 
@@ -239,9 +233,9 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for guidelines.
 
 | Milestone | Target | Status |
 |-----------|--------|--------|
-| Public GitHub Release | Q1 2027 | 🔄 CI Validation |
+| Public GitHub Release v1.0.0 | 2026-12-06 | ? Released |
 | Sample Application (SamplePrivacyApp) | Q1 2027 | ✅ Complete |
-| SDK v1.0.0 | Q1 2027 | ✅ Complete |
+| .NET SDK NuGet publication | TBD | ?? Planned |
 | EU GDPR Pack | Q2 2027 | 📋 Planned |
 | US State Laws (CCPA, VCDPA, CPA, CTDPA) | Q3 2027 | 📋 Planned |
 | Brazil LGPD Pack | Q4 2027 | 📋 Planned |

@@ -7,7 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-06 (Initial public release)
+
 ### Added
+
 - Phase 10 Step 4: India DPDP Compliance Pack with 20+ legal requirements
 - Phase 10 Step 3: Multi-organization, multi-tenant isolation
 - Phase 10 Step 2: Generic core architecture (32 entities, 17 services, 17 controllers)
@@ -27,37 +30,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Future Jurisdictions roadmap
 - SDK Verification guide
 
-### Changed
-- Organization entity enhanced with legal fields, status, settings, navigation properties
-- ProductRegistry now organization-scoped with OrganizationId FK
-- ServiceClient now organization-scoped
-- UserIdentity enhanced with memberships, navigation properties
-- All Phase 9 entities updated with OrganizationId FK
-- ConsentRecord.IsActive changed from computed property to property with private setter
-- LegalRequirement now references LegalFrameworkRegistry
-- Global query filters updated for organization-scoped entities
-- Seed data rewritten for multi-org support with default organization
-- LegalRequirement now includes navigation to ComplianceMapping, ApplicabilityAssessment, EvidenceRequirements, ReviewHistory, EffectiveDates
-
-### Fixed
-- ConsentRecord.IsActive query filter issue (now property with setter)
-- Duplicate ConfigureGrievanceCase method
-- Missing #endregion for Entity Configurations - Core region
-- Duplicate DbSet definitions in DbContext
-- String.Empty. trailing periods in entity initializers
-
-### Security
-- Multi-organization isolation enforced via global query filters
-- Organization-scoped unique indexes on all entities
-- Ownership validation on all write operations
-- SHA-256 IP hashing in audit logs
-- Encrypted evidence exports with SHA-256 manifests
-
----
-
-## [1.0.0] - 2026-12-05 (Phase 1-9 Complete)
-
-### Added
 - 7-project modular monolith (.NET 10, Clean Architecture)
 - OAuth 2.0 / OpenID Connect with OpenIddict 7.10.1
 - RS256 JWT tokens via OpenIddict Server
@@ -84,7 +56,34 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - 9+ operational guides
 - OpenIddict 7.10.1 alignment (NU1603 warnings eliminated)
 
+### Changed
+
+- Organization entity enhanced with legal fields, status, settings, navigation properties
+- ProductRegistry now organization-scoped with OrganizationId FK
+- ServiceClient now organization-scoped
+- UserIdentity enhanced with memberships, navigation properties
+- All Phase 9 entities updated with OrganizationId FK
+- ConsentRecord.IsActive changed from computed property to property with private setter
+- LegalRequirement now references LegalFrameworkRegistry
+- Global query filters updated for organization-scoped entities
+- Seed data rewritten for multi-org support with default organization
+- LegalRequirement now includes navigation to ComplianceMapping, ApplicabilityAssessment, EvidenceRequirements, ReviewHistory, EffectiveDates
+
+### Fixed
+
+- ConsentRecord.IsActive query filter issue (now property with setter)
+- Duplicate ConfigureGrievanceCase method
+- Missing #endregion for Entity Configurations - Core region
+- Duplicate DbSet definitions in DbContext
+- String.Empty. trailing periods in entity initializers
+
 ### Security
+
+- Multi-organization isolation enforced via global query filters
+- Organization-scoped unique indexes on all entities
+- Ownership validation on all write operations
+- SHA-256 IP hashing in audit logs
+- Encrypted evidence exports with SHA-256 manifests
 - RS256 JWT signing
 - PBKDF2-SHA256 client secret hashing
 - Rate limiting with 429 responses
@@ -94,11 +93,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Zero vulnerable dependencies
 
 ### Documentation
+
 - 9+ operational guides
 - Phase 8 Final Report
 - Implementation Status tracking
 
 ---
+
+### Release
+
+- Replaced the malformed, modified license text with the unmodified Apache License 2.0.
+- Preserved ORBIT and ORBIT TRUST trademark reservations in NOTICE and TRADEMARKS.md, separately from the software license.
+- Centralized .NET release version and repository/license package metadata for v1.0.0.
 
 ## [0.9.0] - 2026-11-20 (Phase 1-7 Complete)
 

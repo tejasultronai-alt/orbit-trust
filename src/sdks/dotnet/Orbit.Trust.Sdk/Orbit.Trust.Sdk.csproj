@@ -2,6 +2,10 @@
 
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
+    <PackageId>Orbit.Trust.Sdk</PackageId>
+    <Description>.NET SDK client for ORBIT TRUST privacy, consent, identity, and audit APIs.</Description>
+    <PackageProjectUrl>https://github.com/tejasultronai-alt/orbit-trust</PackageProjectUrl>
+    <PackageTags>privacy;consent;identity;oauth2;openid-connect;dpdp</PackageTags>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
   </PropertyGroup>
