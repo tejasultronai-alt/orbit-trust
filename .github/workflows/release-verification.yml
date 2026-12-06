@@ -17,6 +17,7 @@ permissions:
   contents: read
   packages: read
   attestations: read
+  security-events: write
 
 env:
   DOTNET_VERSION: '10.0.x'
@@ -267,15 +268,25 @@ jobs:
           echo "Testing Docker image..."
           docker run --rm --entrypoint dotnet "orbittrust/api:verify-$RELEASE_VERSION" --info
 
-      - name: Security scan
-        uses: aquasecurity/trivy-action@master
+      - name: Generate full Trivy SARIF report
+        uses: aquasecurity/trivy-action@475ab18123c21804f6ef7a5d0f5c80d7f136cc78
         with:
           image-ref: 'orbittrust/api:verify-${{ env.RELEASE_VERSION }}'
           format: 'sarif'
           output: 'trivy.sarif'
+          exit-code: '0'
+          ignore-unfixed: true
+          version: 'v0.77.0'
+
+      - name: Enforce high and critical vulnerability gate
+        uses: aquasecurity/trivy-action@475ab18123c21804f6ef7a5d0f5c80d7f136cc78
+        with:
+          image-ref: 'orbittrust/api:verify-${{ env.RELEASE_VERSION }}'
+          format: 'table'
           severity: 'CRITICAL,HIGH'
           exit-code: '1'
           ignore-unfixed: true
+          version: 'v0.77.0'
 
       - name: Upload Trivy results
         if: always()
