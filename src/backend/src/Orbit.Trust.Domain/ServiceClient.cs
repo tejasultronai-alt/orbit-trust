@@ -24,7 +24,7 @@ public class ServiceClient
     public Guid OrganizationId { get; set; }
 
     /// <summary>
-    /// Client identifier, e.g., 'munimg-sales/v1'.
+    /// Client identifier, e.g., 'service-client/v1'.
     /// Unique within the organization.
     /// </summary>
     [Required]

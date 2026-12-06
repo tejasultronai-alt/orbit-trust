@@ -68,7 +68,7 @@ This report documents the complete software supply chain audit for ORBIT TRUST p
   "dataLicense": "CC0-1.0",
   "SPDXID": "SPDXRef-DOCUMENT",
   "name": "ORBIT TRUST .NET Solution SBOM",
-  "documentNamespace": "https://github.com/orbit-trust/orbit-trust/sbom/dotnet",
+  "documentNamespace": "https://github.com/tejasultronai-alt/orbit-trust/sbom/dotnet",
   "creationInfo": {
     "created": "2026-12-05T10:00:00Z",
     "creators": ["Tool: syft v1.12.0", "Organization: ORBIT TRUST"]
@@ -516,7 +516,7 @@ jobs:
     }
   ],
   "predicate": {
-    "buildType": "https://github.com/orbit-trust/orbit-trust/.github/workflows/build.yml@refs/heads/main",
+    "buildType": "https://github.com/tejasultronai-alt/orbit-trust/.github/workflows/build.yml@refs/heads/main",
     "builder": {
       "id": "https://github.com/actions/runner"
     },
@@ -525,7 +525,7 @@ jobs:
       "buildArgs": {"Configuration": "Release"}
     },
     "materials": [
-      {"uri": "git+https://github.com/orbit-trust/orbit-trust.git", "digest": {"sha1": "abc123..."}},
+      {"uri": "git+https://github.com/tejasultronai-alt/orbit-trust.git", "digest": {"sha1": "abc123..."}},
       {"uri": "pkg:nuget/Microsoft.EntityFrameworkCore@10.0.15", "digest": {"sha256": "..."}}
     ],
     "metadata": {

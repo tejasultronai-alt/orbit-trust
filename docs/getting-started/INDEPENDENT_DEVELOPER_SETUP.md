@@ -33,7 +33,7 @@ git --version
 
 ```bash
 # Clone the repository
-git clone https://github.com/orbit-trust/orbit-trust.git
+git clone https://github.com/tejasultronai-alt/orbit-trust.git
 cd orbit-trust
 ```
 
@@ -405,14 +405,14 @@ curl -X POST http://localhost:8080/connect/token \
 
 ## Next Steps
 
-1. **Explore the API** - Review [API Documentation](https://github.com/orbit-trust/orbit-trust/docs)
+1. **Explore the API** - Review [API Documentation](https://github.com/tejasultronai-alt/orbit-trust/docs)
 2. **Build Your Integration** - Use the [Orbit.Trust.Sdk](../src/sdks/dotnet/Orbit.Trust.Sdk)
 3. **Read Compliance Packs** - See [India DPDP Pack](../src/compliance/IndiaDpdp)
 4. **Contribute** - See [CONTRIBUTING.md](../../CONTRIBUTING.md)
 
 ## Support
 
-- **Documentation**: https://github.com/orbit-trust/orbit-trust/docs
-- **Issues**: https://github.com/orbit-trust/orbit-trust/issues
-- **Discussions**: https://github.com/orbit-trust/orbit-trust/discussions
+- **Documentation**: https://github.com/tejasultronai-alt/orbit-trust/docs
+- **Issues**: https://github.com/tejasultronai-alt/orbit-trust/issues
+- **Discussions**: https://github.com/tejasultronai-alt/orbit-trust/discussions
 - **Security**: security@orbit-trust.example.com

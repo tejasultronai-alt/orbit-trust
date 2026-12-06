@@ -1067,7 +1067,7 @@ namespace Orbit.Trust.Infrastructure.Migrations
 
                     b.HasIndex("UserId", "NoticeId", "ProductCode", "TenantId", "OrganizationId")
                         .IsUnique()
-                        .HasFilter("IsActive = 1");
+                        .HasFilter("\"IsActive\" = TRUE");
 
                     b.ToTable("consent_records", (string)null);
                 });
@@ -3098,8 +3098,8 @@ namespace Orbit.Trust.Infrastructure.Migrations
 
                     b.Property<string>("DpdpComplianceStatus")
                         .IsRequired()
-                        .HasMaxLength(10)
-                        .HasColumnType("character varying(10)");
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
 
                     b.Property<string>("IntegrationStatus")
                         .IsRequired()
@@ -3336,6 +3336,10 @@ namespace Orbit.Trust.Infrastructure.Migrations
 
                     b.Property<Guid?>("ProductId")
                         .HasColumnType("uuid");
+
+                    b.Property<string>("LegacyProductId")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
 
                     b.Property<Guid?>("ProductRegistryId")
                         .HasColumnType("uuid");

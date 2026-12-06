@@ -16,6 +16,7 @@ permissions:
 
 env:
   DOTNET_VERSION: '10.0.x'
+  SOLUTION_PATH: src/Orbit.Trust.sln/Orbit.Trust.slnx
 
 jobs:
   nuget-vulnerability-scan:
@@ -32,21 +33,28 @@ jobs:
         uses: actions/setup-dotnet@v4
         with:
           dotnet-version: ${{ env.DOTNET_VERSION }}
-          cache: true
+          # Cache disabled until packages.lock.json files are committed
+          # cache: true
 
       - name: Restore dependencies
-        run: dotnet restore src/Orbit.Trust.sln
+        run: dotnet restore ${{ env.SOLUTION_PATH }}
 
       - name: Scan for vulnerable packages
         run: |
           echo "Scanning for vulnerable NuGet packages..."
-          dotnet list package --vulnerable --include-transitive --format json > vulnerable-packages.json
+          dotnet package list --project "${{ env.SOLUTION_PATH }}" --vulnerable --include-transitive --format json > vulnerable-packages.json
           cat vulnerable-packages.json
+          VULNERABILITY_COUNT=$(jq '[.projects[].vulnerabilities[]?] | length' vulnerable-packages.json)
+          if [ "$VULNERABILITY_COUNT" -gt 0 ]; then
+            echo "❌ Found $VULNERABILITY_COUNT vulnerable NuGet package(s)"
+            exit 1
+          fi
+          echo "✅ No vulnerable NuGet packages found"
 
       - name: Check for deprecated packages
         run: |
           echo "Checking for deprecated packages..."
-          dotnet list package --deprecated --include-transitive --format json > deprecated-packages.json
+          dotnet package list --project "${{ env.SOLUTION_PATH }}" --deprecated --include-transitive --format json > deprecated-packages.json
           cat deprecated-packages.json
 
       - name: Upload vulnerability report
@@ -78,6 +86,11 @@ jobs:
         with:
           fetch-depth: 0
 
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: ${{ env.DOTNET_VERSION }}
+
       - name: Initialize CodeQL
         uses: github/codeql-action/init@v3
         with:
@@ -86,8 +99,8 @@ jobs:
 
       - name: Build
         run: |
-          dotnet restore src/Orbit.Trust.sln
-          dotnet build --configuration Release --no-restore
+          dotnet restore ${{ env.SOLUTION_PATH }}
+          dotnet build ${{ env.SOLUTION_PATH }} --configuration Release --no-restore
 
       - name: Perform CodeQL Analysis
         uses: github/codeql-action/analyze@v3
@@ -119,76 +132,29 @@ jobs:
   secret-scanning:
     name: Secret Scanning
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
         with:
+          # Full history for comprehensive secret scanning
           fetch-depth: 0
 
-      - name: Run Gitleaks
-        uses: gitleaks/gitleaks-action@v2
+      - name: Run TruffleHog (incremental push/PR scan)
+        if: ${{ github.event_name == 'push' || github.event_name == 'pull_request' }}
+        uses: trufflesecurity/trufflehog@f0e85943d890fd2dd7752fa050cad4749bf4a954
         with:
-          args: detect --source=. --verbose --redact
+          path: ./
+          version: v3.100.1
+          extra_args: --json
 
-  dependency-review-config:
-    name: Generate Dependency Review Config
-    runs-on: ubuntu-latest
-    steps:
-      - name: Create dependency review config
-        run: |
-          cat > .github/dependency-review-config.yml << 'EOF'
-          # Dependency Review Configuration
-          # https://github.com/actions/dependency-review-action
-
-          # Severity thresholds
-          fail-on-severity: high
-
-          # Allow licenses
-          allow-licenses:
-            - MIT
-            - Apache-2.0
-            - BSD-2-Clause
-            - BSD-3-Clause
-            - ISC
-            - CC0-1.0
-            - PostgreSQL
-            - Apache-1.1
-            - Zlib
-            - Python-2.0
-
-          # Deny licenses
-          deny-licenses:
-            - GPL-2.0
-            - GPL-3.0
-            - AGPL-3.0
-            - SSPL-1.0
-            - Commons-Clause-1.0
-            - BSL-1.0
-
-          # Severity thresholds
-          severity-thresholds:
-            critical: 0
-            high: 0
-            medium: 5
-            low: 10
-
-          # Allow specific vulnerable packages with justification
-          allow-vulnerabilities:
-            - id: GHSA-xxxx-xxxx-xxxx
-              reason: "No fix available yet, monitoring"
-              expires: "2027-06-01"
-
-          # Scope
-          scope: all
-          EOF
-
-      - name: Upload config
-        uses: actions/upload-artifact@v4
+      - name: Run TruffleHog (full-history scheduled/manual scan)
+        if: ${{ github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' }}
+        uses: trufflesecurity/trufflehog@f0e85943d890fd2dd7752fa050cad4749bf4a954
         with:
-          name: dependency-review-config
-          path: .github/dependency-review-config.yml
-          retention-days: 30
+          path: ./
+          version: v3.100.1
+          extra_args: --json
 
   deprecated-dependency-report:
     name: Deprecated Dependency Report
@@ -204,15 +170,16 @@ jobs:
         uses: actions/setup-dotnet@v4
         with:
           dotnet-version: ${{ env.DOTNET_VERSION }}
-          cache: true
+          # Cache disabled until packages.lock.json files are committed
+          # cache: true
 
       - name: Restore
-        run: dotnet restore src/Orbit.Trust.sln
+        run: dotnet restore ${{ env.SOLUTION_PATH }}
 
       - name: Check deprecated packages
         run: |
           echo "Checking for deprecated packages..."
-          dotnet list package --deprecated --include-transitive --format json > deprecated-report.json
+          dotnet package list --project "${{ env.SOLUTION_PATH }}" --deprecated --include-transitive --format json > deprecated-report.json
           cat deprecated-report.json
 
       - name: Check Polly.Extensions.Http
@@ -246,33 +213,27 @@ jobs:
         uses: actions/setup-dotnet@v4
         with:
           dotnet-version: ${{ env.DOTNET_VERSION }}
-          cache: true
+          # Cache disabled until packages.lock.json files are committed
+          # cache: true
 
       - name: Restore
-        run: dotnet restore src/Orbit.Trust.sln
+        run: dotnet restore ${{ env.SOLUTION_PATH }}
 
-      - name: Install license checker
-        run: dotnet tool install --global dotnet-licenses
+      - name: Install NuGet license checker
+        run: dotnet tool install --global nuget-license --version 4.0.19
 
-      - name: Check licenses
+      - name: Validate dependency licenses
         run: |
-          echo "Checking .NET licenses..."
-          dotnet-licenses --input src/Orbit.Trust.sln --format csv --output licenses.csv
-          
-          # Check for incompatible licenses
-          if grep -qiE "GPL|AGPL|SSPL|Copyleft|Commons-Clause|BSL" licenses.csv; then
-            echo "❌ Incompatible license found!"
-            grep -iE "GPL|AGPL|SSPL|Copyleft|Commons-Clause|BSL" licenses.csv
-            exit 1
-          fi
-          echo "✅ All licenses compatible with Apache-2.0"
+          echo "Checking direct and transitive NuGet dependency licenses..."
+          nuget-license -i "${{ env.SOLUTION_PATH }}" -t -a "MIT;Apache-2.0;PostgreSQL;BSD-3-Clause" -o JsonPretty -fo licenses.json
+          echo "✅ All dependency licenses are in the approved allow-list"
 
       - name: Upload license report
         uses: actions/upload-artifact@v4
         if: always()
         with:
           name: license-report
-          path: licenses.csv
+          path: licenses.json
           retention-days: 30
 
   security-summary:

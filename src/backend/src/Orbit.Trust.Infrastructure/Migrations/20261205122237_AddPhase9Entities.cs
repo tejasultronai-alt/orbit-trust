@@ -55,14 +55,35 @@ namespace Orbit.Trust.Infrastructure.Migrations
                 oldClrType: typeof(string),
                 oldType: "text");
 
-            migrationBuilder.AlterColumn<Guid>(
+            migrationBuilder.RenameColumn(
                 name: "ProductId",
                 table: "security_incidents",
-                type: "uuid",
+                newName: "LegacyProductId");
+
+            migrationBuilder.AlterColumn<string>(
+                name: "LegacyProductId",
+                table: "security_incidents",
+                type: "character varying(100)",
+                maxLength: 100,
                 nullable: true,
                 oldClrType: typeof(string),
                 oldType: "character varying(100)",
                 oldMaxLength: 100);
+
+            migrationBuilder.AddColumn<Guid>(
+                name: "ProductId",
+                table: "security_incidents",
+                type: "uuid",
+                nullable: true);
+
+            migrationBuilder.Sql(
+                """
+                UPDATE security_incidents AS incident
+                SET "ProductId" = product."Id"
+                FROM product_registry AS product
+                WHERE incident."LegacyProductId" = product."Code"
+                   OR incident."LegacyProductId" = product."Id"::text;
+                """);
 
             migrationBuilder.AlterColumn<string>(
                 name: "IncidentType",
@@ -249,8 +270,8 @@ namespace Orbit.Trust.Infrastructure.Migrations
             migrationBuilder.AddColumn<string>(
                 name: "DpdpComplianceStatus",
                 table: "product_registry",
-                type: "character varying(10)",
-                maxLength: 10,
+                type: "character varying(20)",
+                maxLength: 20,
                 nullable: false,
                 defaultValue: "");
 
@@ -1395,6 +1416,22 @@ namespace Orbit.Trust.Infrastructure.Migrations
                 oldType: "character varying(30)",
                 oldMaxLength: 30);
 
+            migrationBuilder.Sql(
+                """
+                UPDATE security_incidents
+                SET "LegacyProductId" = COALESCE("LegacyProductId", "ProductId"::text, '')
+                WHERE "LegacyProductId" IS NULL;
+                """);
+
+            migrationBuilder.DropColumn(
+                name: "ProductId",
+                table: "security_incidents");
+
+            migrationBuilder.RenameColumn(
+                name: "LegacyProductId",
+                table: "security_incidents",
+                newName: "ProductId");
+
             migrationBuilder.AlterColumn<string>(
                 name: "ProductId",
                 table: "security_incidents",
@@ -1402,8 +1439,9 @@ namespace Orbit.Trust.Infrastructure.Migrations
                 maxLength: 100,
                 nullable: false,
                 defaultValue: "",
-                oldClrType: typeof(Guid),
-                oldType: "uuid",
+                oldClrType: typeof(string),
+                oldType: "character varying(100)",
+                oldMaxLength: 100,
                 oldNullable: true);
 
             migrationBuilder.AlterColumn<string>(

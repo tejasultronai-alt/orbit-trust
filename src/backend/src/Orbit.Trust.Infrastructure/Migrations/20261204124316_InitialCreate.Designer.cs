@@ -318,7 +318,7 @@ namespace Orbit.Trust.Infrastructure.Migrations
 
                     b.HasIndex("UserId", "NoticeId", "ProductCode", "TenantId")
                         .IsUnique()
-                        .HasFilter("IsActive = 1");
+                        .HasFilter("\"WithdrawnAt\" IS NULL");
 
                     b.ToTable("consent_records", (string)null);
                 });

@@ -238,7 +238,7 @@ Every pack must include:
 - [Legal Versioning & Amendments](../LEGAL_VERSIONING.md)
 - [Building Custom Compliance Packs](../BUILDING_CUSTOM_COMPLIANCE_PACKS.md)
 - [India DPDP Pack Example](../INDIA_DPDP_PACK.md)
-- [ORBIT TRUST GitHub](https://github.com/orbit-trust/orbit-trust)
+- [ORBIT TRUST GitHub](https://github.com/tejasultronai-alt/orbit-trust)
 
 ## Community Packs Repository
 

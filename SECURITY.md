@@ -166,7 +166,7 @@ PGP Key: Available on request
 
 ## Bug Bounty
 
-We do not currently operate a formal bug bounty program. However, we recognize and acknowledge responsible security researchers in our [Hall of Fame](https://github.com/orbit-trust/orbit-trust/blob/main/SECURITY_HALL_OF_FAME.md) (when established).
+We do not currently operate a formal bug bounty program. However, we recognize and acknowledge responsible security researchers in our [Hall of Fame](https://github.com/tejasultronai-alt/orbit-trust/blob/main/SECURITY_HALL_OF_FAME.md) (when established).
 
 ## Compliance Certifications
 

@@ -209,7 +209,7 @@ ORBIT TRUST
 Copyright 2024-2026 ORBIT (Individual Proprietor)
 
 This product includes software developed by the ORBIT TRUST project
-(https://github.com/orbit-trust/orbit-trust).
+(https://github.com/tejasultronai-alt/orbit-trust).
 
 ---
 

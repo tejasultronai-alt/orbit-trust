@@ -65,7 +65,7 @@ public class ApiClientCredential
     public DateTime? ExpiresAt { get; set; }
 
     /// <summary>
-    /// Product code this credential belongs to, e.g., 'munimg-sales'.
+    /// Product code this credential belongs to, e.g., 'product-sales'.
     /// </summary>
     [MaxLength(50)]
     public string? ProductCode { get; set; }

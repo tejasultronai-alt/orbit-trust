@@ -4,7 +4,7 @@ Open Source Privacy, Identity, Consent, Audit and Compliance Infrastructure for 
 
 ## Current Status
 
-**ORBIT TRUST is a production-ready, open source privacy and compliance platform.** All core features are implemented, tested, and documented.
+**ORBIT TRUST is an open source privacy and compliance platform in public preview.** Core features are implemented and documented. CI/CD pipelines are being validated.
 
 ### Completed Phases
 
@@ -15,6 +15,7 @@ Open Source Privacy, Identity, Consent, Audit and Compliance Infrastructure for 
 | **Phase 10** | ✅ Complete | Open Source Release Preparation (11 steps: generic architecture, multi-org isolation, India DPDP, SDK, docs, security audit, supply chain, CI/CD, provenance) |
 | **Phase 11** | ✅ Complete | GitHub Actions CI/CD & Automated Quality Gates (6 workflows, security, SBOM, provenance, release verification) |
 | **Phase 12** | ✅ Complete | Developer Community Foundation & Independent Sample Application (SamplePrivacyApp, quick start, templates, governance, recognition) |
+| **Phase 13** | 🔄 In Progress | Public GitHub Repository & CI Validation |
 
 ## Features
 
@@ -74,7 +75,6 @@ Open Source Privacy, Identity, Consent, Audit and Compliance Infrastructure for 
 | **CORS** | Explicit allowlist, no wildcard with credentials |
 | **Audit** | Structured JSON, correlation IDs, SHA-256 IP pseudonymization |
 | **Database** | Migration vs Runtime role separation |
-| **Dependencies** | Zero vulnerabilities (Pkcs removed) |
 
 ## Quick Start
 
@@ -86,7 +86,7 @@ Open Source Privacy, Identity, Consent, Audit and Compliance Infrastructure for 
 ### Run Locally
 ```bash
 # Clone
-git clone https://github.com/orbit-trust/orbit-trust.git
+git clone https://github.com/tejasultronai-alt/orbit-trust.git
 cd orbit-trust
 
 # Configure connection string
@@ -159,17 +159,17 @@ src/
 
 ## Security & Supply Chain
 
-- **Zero vulnerabilities** in dependencies (verified weekly)
+- **Vulnerability scanning** in CI (NuGet, container, CodeQL)
 - **Rate limiting** on all endpoints
 - **CORS** with explicit allowlist
 - **Audit logging** with SHA-256 IP hashing
 - **Database least privilege** (migration vs runtime roles)
 - **Multi-org isolation** via global query filters
 - **Encrypted evidence exports** with SHA-256 manifests
-- **SBOM Generation** (SPDX 2.3 + CycloneDX 1.6)
-- **Reproducible Builds** (bit-for-bit verified)
-- **SLSA Level 3 Provenance** (GitHub Actions + Cosign)
-- **Signed Artifacts** (Cosign keyless signing)
+- **SBOM Generation** (SPDX 2.3 + CycloneDX 1.6) in CI
+- **Reproducible Builds** (bit-for-bit verified locally)
+- **SLSA Provenance** workflow (GitHub Actions + Cosign)
+- **Signed Artifacts** workflow (Cosign keyless signing)
 - **Dependency Policy** (security-first, licensed-audited)
 
 ## Compliance
@@ -182,38 +182,38 @@ src/
 
 ## Software Supply Chain Transparency
 
-ORBIT TRUST provides full supply chain transparency:
+ORBIT TRUST provides supply chain transparency through CI/CD pipelines:
 
 | Artifact | Format | Verification |
 |----------|--------|--------------|
-| **SBOM (.NET)** | SPDX 2.3 / CycloneDX | `docs/supply-chain/sbom/dotnet-sbom.spdx.json` |
-| **SBOM (Docker)** | SPDX 2.3 / CycloneDX | `docs/supply-chain/sbom/docker-sbom.cdx.json` |
-| **Provenance** | SLSA v1.0 (in-toto) | GitHub Release assets |
-| **Signatures** | Cosign keyless | `.sig` files on artifacts |
-| **Reproducible Builds** | Verified | Bit-for-bit reproducible |
-| **Vulnerability Scans** | Weekly | 0 vulnerabilities |
+| **SBOM (.NET)** | SPDX 2.3 / CycloneDX | Generated in CI |
+| **SBOM (Docker)** | SPDX 2.3 / CycloneDX | Generated in CI |
+| **Provenance** | SLSA v1.0 (in-toto) | Generated on tag push |
+| **Signatures** | Cosign keyless | Generated on tag push |
+| **Reproducible Builds** | Verified locally | `dotnet build --reproducible` |
+| **Vulnerability Scans** | Weekly in CI | 0 known vulnerabilities |
 | **License Compliance** | 100% Apache-2.0 compatible | `THIRD_PARTY_LICENSES.md` |
 
-### Verify Release Artifacts
+### Verify Release Artifacts (when available)
 
 ```bash
-# Verify signatures
+# Verify signatures (requires cosign)
 cosign verify-blob Orbit.Trust.Api.dll \
   --signature Orbit.Trust.Api.dll.sig \
-  --certificate-identity-regexp "https://github.com/orbit-trust/orbit-trust/.github/workflows/.*" \
+  --certificate-identity-regexp "https://github.com/tejasultronai-alt/orbit-trust/.github/workflows/.*" \
   --certificate-oidc-issuer "https://token.actions.githubusercontent.com"
 
 # Verify hashes
 sha256sum -c <<EOF
-abc123...  Orbit.Trust.Api.dll
-def456...  Orbit.Trust.Sdk.dll
-ghi789...  sbom.spdx.json
+<sha256>  Orbit.Trust.Api.dll
+<sha256>  Orbit.Trust.Sdk.dll
+<sha256>  sbom.spdx.json
 EOF
 
 # Verify SLSA provenance
 slsa-verifier verify-artifact \
   --provenance-path provenance.intoto.jsonl \
-  --source-uri github.com/orbit-trust/orbit-trust \
+  --source-uri github.com/tejasultronai-alt/orbit-trust \
   --source-tag v1.0.0 \
   artifact Orbit.Trust.Api.dll
 ```
@@ -231,15 +231,15 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for guidelines.
 ## Support
 
 - **Documentation**: [docs/](docs/)
-- **Issues**: [GitHub Issues](https://github.com/orbit-trust/orbit-trust/issues)
+- **Issues**: [GitHub Issues](https://github.com/tejasultronai-alt/orbit-trust/issues)
 - **Security**: [SECURITY.md](SECURITY.md)
-- **Discussions**: [GitHub Discussions](https://github.com/orbit-trust/orbit-trust/discussions)
+- **Discussions**: [GitHub Discussions](https://github.com/tejasultronai-alt/orbit-trust/discussions)
 
 ## Roadmap
 
 | Milestone | Target | Status |
 |-----------|--------|--------|
-| Public GitHub Release | Q1 2027 | 📋 Ready |
+| Public GitHub Release | Q1 2027 | 🔄 CI Validation |
 | Sample Application (SamplePrivacyApp) | Q1 2027 | ✅ Complete |
 | SDK v1.0.0 | Q1 2027 | ✅ Complete |
 | EU GDPR Pack | Q2 2027 | 📋 Planned |

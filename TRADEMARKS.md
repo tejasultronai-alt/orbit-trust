@@ -41,7 +41,7 @@ The following are trademarks of the individual proprietor operating under the OR
 
 ### Logo Usage
 
-- Use only official logo files from the [brand assets](https://github.com/orbit-trust/orbit-trust/tree/main/brand) (when available)
+- Use only official logo files from the [brand assets](https://github.com/tejasultronai-alt/orbit-trust/tree/main/brand) (when available)
 - Do not modify colors, proportions, or add effects
 - Maintain clear space (minimum 1x logo height on all sides)
 - Minimum size: 24px height for digital, 0.5" for print

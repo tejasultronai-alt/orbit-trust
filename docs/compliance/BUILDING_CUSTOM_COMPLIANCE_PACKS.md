@@ -322,4 +322,4 @@ src/compliance-packs/eu-gdpr/
 - [Compliance Pack Architecture](../COMPLIANCE_PACK_ARCHITECTURE.md)
 - [Legal Versioning & Amendments](../LEGAL_VERSIONING.md)
 - [India DPDP Pack Example](../INDIA_DPDP_PACK.md)
-- [ORBIT TRUST GitHub](https://github.com/orbit-trust/orbit-trust)
+- [ORBIT TRUST GitHub](https://github.com/tejasultronai-alt/orbit-trust)

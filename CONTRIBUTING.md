@@ -22,7 +22,7 @@ Thank you for your interest in contributing to ORBIT TRUST! This document provid
 
 ```bash
 # Fork and clone
-git clone https://github.com/your-username/orbit-trust.git
+git clone https://github.com/tejasultronai-alt/orbit-trust.git
 cd orbit-trust
 
 # Build
@@ -39,7 +39,7 @@ dotnet run
 ## Contribution Process
 
 ### 1. Find or Create an Issue
-- Check existing [issues](https://github.com/orbit-trust/orbit-trust/issues)
+- Check existing [issues](https://github.com/tejasultronai-alt/orbit-trust/issues)
 - Create new issue if needed with clear description
 
 ### 2. Fork and Branch
@@ -201,8 +201,8 @@ See [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md).
 
 ## Questions?
 
-- Open a [Discussion](https://github.com/orbit-trust/orbit-trust/discussions)
+- Open a [Discussion](https://github.com/tejasultronai-alt/orbit-trust/discussions)
 - Check [FAQ](docs/FAQ.md) if available
-- Review existing [PRs](https://github.com/orbit-trust/orbit-trust/pulls)
+- Review existing [PRs](https://github.com/tejasultronai-alt/orbit-trust/pulls)
 
 Thank you for contributing to ORBIT TRUST!

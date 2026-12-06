@@ -159,6 +159,12 @@ public class SecurityIncident
     public Guid? ProductId { get; set; }
 
     /// <summary>
+    /// Original product identifier retained when a legacy value cannot be resolved to a ProductRegistry record.
+    /// </summary>
+    [MaxLength(100)]
+    public string? LegacyProductId { get; set; }
+
+    /// <summary>
     /// Foreign key to the tenant the incident relates to.
     /// </summary>
     public Guid? TenantId { get; set; }

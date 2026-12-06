@@ -36,7 +36,7 @@ public class PrivacyRequest
     public Guid? ProductId { get; set; }
 
     /// <summary>
-    /// Product code, e.g., 'munimg-sales'.
+    /// Product code, e.g., 'product-sales'.
     /// </summary>
     [Required]
     [MaxLength(50)]
@@ -48,7 +48,7 @@ public class PrivacyRequest
     public Guid? TenantId { get; set; }
 
     /// <summary>
-    /// MunimG user identifier who initiated the request.
+    /// User identity of the data principal who initiated the request.
     /// </summary>
     [Required]
     [MaxLength(100)]

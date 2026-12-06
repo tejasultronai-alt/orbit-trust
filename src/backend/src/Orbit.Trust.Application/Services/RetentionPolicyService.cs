@@ -103,7 +103,7 @@ public class RetentionPolicyService : BaseService<RetentionPolicy, Guid>, IReten
         return policy;
     }
 
-    public async Task<RetentionPolicy> EvaluateRetentionAsync(Guid productId, string dataCategory, string processingPurpose)
+    public async Task<RetentionPolicy?> EvaluateRetentionAsync(Guid productId, string dataCategory, string processingPurpose)
     {
         // Find the most specific matching policy
         var policy = await _dbSet

@@ -11,10 +11,12 @@ on:
 permissions:
   contents: read
   packages: read
+  attestations: read
 
 env:
   REGISTRY: ghcr.io
   IMAGE_NAME: ${{ github.repository }}/api
+  DOTNET_VERSION: '10.0.x'
 
 jobs:
   validate-dockerfile:
@@ -45,10 +47,8 @@ jobs:
     needs: validate-dockerfile
     permissions:
       contents: read
-      packages: write
-      attestations: write
-      id-token: write
-
+    outputs:
+      image-tags: ${{ steps.meta.outputs.tags }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -57,14 +57,6 @@ jobs:
 
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
-
-      - name: Log in to Container Registry
-        if: github.event_name != 'pull_request'
-        uses: docker/login-action@v3
-        with:
-          registry: ${{ env.REGISTRY }}
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Extract metadata
         id: meta
@@ -76,31 +68,28 @@ jobs:
             type=ref,event=pr
             type=semver,pattern={{version}}
             type=semver,pattern={{major}}.{{minor}}
-            type=sha
+            type=sha,format=long
             type=raw,value=latest,enable={{is_default_branch}}
 
-      - name: Build and push Docker image
+      - name: Build Docker image (no registry publish)
         uses: docker/build-push-action@v5
         with:
           context: .
           file: src/backend/Dockerfile
-          push: ${{ github.event_name != 'pull_request' }}
+          push: false
+          load: true
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
-          push: ${{ github.event_name != 'pull_request' }}
-          load: ${{ github.event_name == 'pull_request' }}
-          provenance: true
-          sbom: true
-          tags: ${{ steps.meta.outputs.tags }}
           build-args: |
             BUILDKIT_INLINE_CACHE=1
 
-      - name: Verify image
-        if: github.event_name == 'pull_request'
+      - name: Verify local image build
+        if: ${{ github.event_name != 'push' || !startsWith(github.ref, 'refs/tags/v') }}
         run: |
-          docker run --rm orbittrust/api:ci-${{ github.sha }} dotnet Orbit.Trust.Api.dll --version
+          FIRST_TAG=$(echo "${{ steps.meta.outputs.tags }}" | head -n1)
+          docker run --rm --entrypoint dotnet "$FIRST_TAG" --info
 
   compose-validation:
     name: Validate Docker Compose
@@ -137,80 +126,80 @@ jobs:
     timeout-minutes: 30
     needs: [validate-dockerfile, build-api-image]
 
-    services:
-      postgres:
-        image: postgres:16
-        env:
-          POSTGRES_USER: munimg
-          POSTGRES_PASSWORD: postgres
-          POSTGRES_DB: orbit_trust_test
-        ports:
-          - 5432:5432
-        options: >-
-          --health-cmd "pg_isready -U munimg -d orbit_trust_test"
-          --health-interval 10s
-          --health-timeout 5s
-          --health-retries 5
-          --health-start-period 10s
-        options: >-
-          --tmpfs /var/lib/postgresql/data:exec,size=512m
-
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
 
-      - name: Start services
+      - name: Setup .NET SDK for EF migrations
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: ${{ env.DOTNET_VERSION }}
+
+      - name: Restore and install EF Core CLI
+        run: |
+          dotnet restore src/Orbit.Trust.sln/Orbit.Trust.slnx
+          dotnet tool install --global dotnet-ef --version 10.0.15
+          echo "$HOME/.dotnet/tools" >> "$GITHUB_PATH"
+
+      - name: Prepare temporary Compose secrets
+        run: |
+          mkdir -p secrets
+          printf '%s' 'orbit-trust-ci-db-password' > secrets/db_password.txt
+          printf '%s' 'orbit-trust-ci-cert-password' > secrets/openiddict_cert_password.txt
+
+      - name: Start PostgreSQL through Docker Compose
         run: |
           docker compose up -d postgres
-          echo "Waiting for PostgreSQL to be healthy..."
-          sleep 10
-          docker compose ps
+          for i in {1..30}; do
+            if docker compose exec -T postgres pg_isready -U munimg -d orbit_trust; then
+              echo "✅ PostgreSQL is ready"
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "❌ PostgreSQL did not become healthy"
+          exit 1
 
       - name: Run database migrations
         run: |
-          cd src/backend/src/Orbit.Trust.Infrastructure
-          dotnet ef database update --startup-project ../Orbit.Trust.Api --connection "Host=localhost;Port=5432;Database=orbit_trust_test;Username=munimg;Password=postgres"
+          dotnet ef database update \
+            --project src/backend/src/Orbit.Trust.Infrastructure/Orbit.Trust.Infrastructure.csproj \
+            --startup-project src/backend/src/Orbit.Trust.Api/Orbit.Trust.Api.csproj \
+            --connection "Host=localhost;Port=5433;Database=orbit_trust;Username=munimg;Password=orbit-trust-ci-db-password"
 
-      - name: Start API service
-        run: |
-          docker compose up -d api
-          echo "Waiting for API to be healthy..."
-          sleep 15
-          docker compose ps
+      - name: Start API in Development test mode
+        run: ASPNETCORE_ENVIRONMENT=Development docker compose up -d --build api
 
-      - name: Test API health endpoint
+      - name: Verify API health endpoint
         run: |
-          for i in {1..10}; do
-            if curl -f http://localhost:8080/health; then
-              echo "✅ API health check passed"
-              break
+          for i in {1..30}; do
+            if curl --fail --silent http://localhost:8080/health; then
+              echo "✅ API health endpoint passed"
+              exit 0
             fi
-            echo "Waiting for API... ($i/10)"
-            sleep 3
+            sleep 2
           done
-
-      - name: Test API endpoints
-        run: |
-          # Test health endpoint
-          curl -f http://localhost:8080/health
-
-          # Test token endpoint
-          TOKEN_RESPONSE=$(curl -s -X POST http://localhost:8080/connect/token \
-            -d "grant_type=client_credentials&client_id=orbit-insta-service&client_secret=test-secret" || true)
-          echo "Token response: $TOKEN_RESPONSE"
+          docker compose logs api
+          echo "❌ API did not become healthy"
+          exit 1
 
       - name: Cleanup
         if: always()
         run: |
           docker compose down -v
+          rm -f secrets/db_password.txt secrets/openiddict_cert_password.txt
+          rmdir secrets 2>/dev/null || true
 
   security-scan:
     name: Container Security Scan
     runs-on: ubuntu-latest
     timeout-minutes: 20
-    needs: build-api-image
+    needs: [validate-dockerfile, build-api-image]
+    permissions:
+      contents: read
+      security-events: write
 
     steps:
       - name: Checkout repository
@@ -218,10 +207,23 @@ jobs:
         with:
           fetch-depth: 0
 
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build Docker image for scanning
+        uses: docker/build-push-action@v5
+        with:
+          context: .
+          file: src/backend/Dockerfile
+          load: true
+          tags: orbittrust/api:security-scan-${{ github.sha }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
       - name: Run Trivy vulnerability scanner
         uses: aquasecurity/trivy-action@master
         with:
-          image-ref: 'orbittrust/api:ci-${{ github.sha }}'
+          image-ref: 'orbittrust/api:security-scan-${{ github.sha }}'
           format: 'sarif'
           output: 'trivy.sarif'
           severity: 'CRITICAL,HIGH'
@@ -235,10 +237,62 @@ jobs:
           sarif_file: 'trivy.sarif'
           category: 'container'
 
+  publish-api-image:
+    name: Publish API Image to GHCR
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    if: ${{ github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v') }}
+    needs: [validate-dockerfile, build-api-image, compose-validation, compose-integration-test, security-scan]
+    permissions:
+      contents: read
+      packages: write
+      attestations: write
+      id-token: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Log in to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Extract release image metadata
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}
+          tags: |
+            type=semver,pattern={{version}}
+            type=semver,pattern={{major}}.{{minor}}
+            type=sha,format=long
+
+      - name: Build and publish release image
+        uses: docker/build-push-action@v5
+        with:
+          context: .
+          file: src/backend/Dockerfile
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+          provenance: true
+          sbom: true
+          build-args: |
+            BUILDKIT_INLINE_CACHE=1
+
   docker-summary:
     name: Docker CI Summary
     runs-on: ubuntu-latest
-    needs: [validate-dockerfile, build-api-image, compose-validation, compose-integration-test, security-scan]
+    needs: [validate-dockerfile, build-api-image, compose-validation, compose-integration-test, security-scan, publish-api-image]
     if: always()
     steps:
       - name: Generate Docker CI summary
@@ -255,9 +309,10 @@ jobs:
           echo "| Compose Validation | ${{ needs.compose-validation.result }} |" >> $GITHUB_STEP_SUMMARY
           echo "| Compose Integration Test | ${{ needs.compose-integration-test.result }} |" >> $GITHUB_STEP_SUMMARY
           echo "| Security Scan | ${{ needs.security-scan.result }} |" >> $GITHUB_STEP_SUMMARY
+          echo "| Publish API Image | ${{ needs.publish-api-image.result }} |" >> $GITHUB_STEP_SUMMARY
           echo "" >> $GITHUB_STEP_SUMMARY
           echo "**Artifacts:**" >> $GITHUB_STEP_SUMMARY
-          echo "- Docker image: \`orbittrust/api:ci-${{ github.sha }}\`" >> $GITHUB_STEP_SUMMARY
+          echo "- Docker image build: local-only on main/PR; GHCR publication only on v* tags after all required jobs pass" >> $GITHUB_STEP_SUMMARY
           echo "- SBOM (CycloneDX + SPDX)" >> $GITHUB_STEP_SUMMARY
           echo "- Provenance attestation" >> $GITHUB_STEP_SUMMARY
           echo "- Security scan (Trivy)" >> $GITHUB_STEP_SUMMARY

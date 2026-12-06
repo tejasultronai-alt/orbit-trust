@@ -136,6 +136,7 @@ public class OrbitTrustDbContext : DbContext
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
+        modelBuilder.UseOpenIddict<Guid>();
 
         // Apply all entity configurations from the assembly
         ApplyEntityConfigurations(modelBuilder);
@@ -161,7 +162,7 @@ public class OrbitTrustDbContext : DbContext
         modelBuilder.Entity<ConsentRecord>()
             .HasIndex(c => new { c.UserId, c.NoticeId, c.ProductCode, c.TenantId, c.OrganizationId })
             .IsUnique()
-            .HasFilter("IsActive = 1");
+            .HasFilter("\"IsActive\" = TRUE");
 
         modelBuilder.Entity<ConsentEvent>()
             .HasIndex(ce => new { ce.ConsentRecordId, ce.EventType, ce.RecordedAt });

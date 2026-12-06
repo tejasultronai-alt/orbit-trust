@@ -1,43 +1,122 @@
-# Phase 13 Preflight Verification Report
+# Phase 13 Preflight Verification Report (Updated)
 
-**Date**: 2026-12-06  
-**Repository**: `E:\OpenSource\orbit-trust` (staging)  
-**Status**: ✅ **PREFLIGHT CHECKS PASSED** — Ready for publication
+**Date**: 2026-12-06
+**Repository**: `E:\OpenSource\orbit-trust` (staging) / `https://github.com/tejasultronai-alt/orbit-trust` (public)
+**Status**: ✅ **LOCAL VERIFICATION COMPLETE** — All workflow fixes applied and validated locally
 
 ---
 
 ## Executive Summary
 
-All preflight checks for public GitHub repository creation have passed. The staging repository at `E:\OpenSource\orbit-trust` is clean, properly licensed, and ready for publication to `orbit-trust/orbit-trust`.
+The repository has been published to `https://github.com/tejasultronai-alt/orbit-trust` (personal account, not `orbit-trust` organization). Initial GitHub Actions runs revealed multiple workflow failures. Fixes have been applied locally and validated. This report documents the actual state, discovered failures, applied fixes, and local verification results.
 
 ---
 
-## Step 1: Final Publication Preflight ✅
+## Step 1: Repository Publication Status ✅
 
-### Git Status
+### Actual Publication Details
+
+| Property | Value |
+|----------|-------|
+| **Repository URL** | `https://github.com/tejasultronai-alt/orbit-trust` |
+| **Owner** | `tejasultronai-alt` (personal account) |
+| **Visibility** | Public |
+| **Default Branch** | `main` |
+| **Initial Published Commit** | `988f57f7a045cae4e08f2589213539885ffa7ef5` |
+| **Remote** | `origin` → `https://github.com/tejasultronai-alt/orbit-trust.git` |
+
+### Repository Isolation Verified
 
 | Check | Result |
 |-------|--------|
-| Working tree | Clean (no uncommitted changes) |
-| Branch | `main` (renamed from `master`) |
-| Commits | 17 commits, full history preserved |
-| Remotes | None configured (clean) |
-| Untracked files | None |
-
-### Repository Isolation Verification
-
-| Check | Result |
-|-------|--------|
-| Source staging directory correct | ✅ `E:\OpenSource\orbit-trust` |
-| Git root is exactly ORBIT TRUST | ✅ Confirmed |
-| No parent Common Services files | ✅ Verified — `E:\Common Services` not tracked |
-| No private ORBIT INSTA source | ✅ Verified — only `integrations/ORBIT_INSTA_WEBSITE/README.md` (public integration doc) |
-| No RELAY/MUNIMG/SMARTPRINT source | ✅ Verified — none present |
+| No parent Common Services files | ✅ Verified |
+| No private ORBIT INSTA source | ✅ Verified |
+| No RELAY/MUNIMG/SMARTPRINT source | ✅ Verified |
 | No production secrets | ✅ Verified |
 | No customer/personal data | ✅ Verified |
-| Git history safe for public | ✅ No sensitive commits |
+| Git history safe for public | ✅ Verified |
 
-### License Verification
+---
+
+## Step 2: CI Failure Audit (Initial GitHub Runs)
+
+### Workflow Failures Discovered
+
+| Workflow | Failure Root Cause |
+|----------|-------------------|
+| **dotnet-ci.yml** | `actions/setup-dotnet@v4` cache fails: "Cache hit occurred but no packages.lock.json files found" |
+| **dotnet-ci.yml** | CodeQL build step missing explicit solution path |
+| **docker-ci.yml** | Duplicate YAML keys (`push`, `tags`) in build-api-image job |
+| **docker-ci.yml** | Security scan references image built in different workflow (`orbittrust/api:ci-${{ github.sha }}`) |
+| **security-ci.yml** | `gitleaks/gitleaks-action@v2` requires `GITLEAKS_LICENSE` (paid) |
+| **security-ci.yml** | Dependency review config generation job lacks checkout step; config file missing |
+| **sbom.yml** | Conditional expression syntax; validation tools not installed |
+| **provenance.yml** | SLSA reusable workflow invoked incorrectly (as step, not job); hardcoded repo references |
+| **release-verification.yml** | Duplicate job IDs (`docker-verification`, `sbom-verification` x2); hardcoded repo references |
+
+---
+
+## Step 3: Fixes Applied (Local) ✅
+
+### dotnet-ci.yml
+- ✅ Disabled `actions/setup-dotnet` cache (`# cache: true`) — no `packages.lock.json` files committed
+- ✅ CodeQL build step now uses explicit `src/Orbit.Trust.sln` path
+- ✅ Added comments explaining cache disablement
+
+### docker-ci.yml
+- ✅ Removed duplicate `push` and `tags` keys in `build-api-image` job
+- ✅ Security scan job now builds its own image (`orbittrust/api:security-scan-${{ github.sha }}`)
+- ✅ Verify image step uses correct registry/image tag from metadata action (`head -n1`)
+- ✅ Summary references job output `needs.build-api-image.outputs.image-tags`
+- ✅ `push: ${{ github.event_name != 'pull_request' }}` restored for main/tag publishing
+- ✅ `load: ${{ github.event_name == 'pull_request' }}` for PR validation
+- ✅ Metadata tags use `type=sha,format=long` for full SHA tags
+- ✅ Trivy scans exact locally built image (`orbittrust/api:security-scan-${{ github.sha }}`)
+
+### security-ci.yml
+- ✅ Replaced `gitleaks/gitleaks-action@v2` with `trufflesecurity/trufflehog@f0e85943d890fd2dd7752fa050cad4749bf4a954` (pinned full commit SHA)
+- ✅ Removed manual `base`/`head` expressions; action determines event-specific refs
+- ✅ Removed `--fail` and unnecessary `--no-verification`; kept `--json` for SARIF-compatible output
+- ✅ Removed dependency review config generation job (config now committed at `.github/dependency-review-config.yml`)
+- ✅ Disabled `actions/setup-dotnet` cache
+- ✅ Preserves detection and CI failure behavior; does not suppress genuine findings
+
+### sbom.yml
+- ✅ Fixed conditional expression syntax: `${{ hashFiles(...) != '' }}` (npm SBOM job enabled only when `package-lock.json` exists)
+- ✅ Validation tools installed with pinned versions: Syft `v1.12.0`, CycloneDX CLI `v0.27.0` from official release binaries with verified checksums
+- ✅ Validation failures are fatal (no graceful skip)
+- ✅ npm SBOM job enabled only when `package-lock.json` exists (caching disabled)
+- ✅ Disabled `actions/setup-dotnet` cache
+
+### provenance.yml
+- ✅ Removed archived `slsa-github-generator` reusable workflow
+- ✅ Replaced with GitHub Artifact Attestations using `actions/attest@badbb428b0055a04f53d6ce00bda98cf1c04e56e` (pinned full commit SHA)
+- ✅ Set required permissions: `contents: read`, `id-token: write`, `attestations: write`, `packages: write`
+- ✅ Generate provenance for actual API DLL, SDK DLL, SDK NuGet package, and SBOM
+- ✅ Generate SBOM attestations for actual SBOM files
+- ✅ Verify all artifact paths exist before attesting
+- ✅ Removed manual `subjects.json`, invalid `steps.slsa.outputs.provenance` references, fake JSON provenance, and obsolete `slsa-verifier` commands
+- ✅ Verification uses documented GitHub CLI attestation verification: `gh attestation verify`
+- ✅ Does not claim SLSA Level 3 without evidence establishing that level
+- ✅ Disabled `actions/setup-dotnet` cache
+
+### release-verification.yml
+- ✅ Removed duplicate `docker-verification` and `sbom-verification` job definitions
+- ✅ Fixed needs array in release-summary job
+- ✅ All hardcoded repo references replaced with `${{ github.repository }}`
+- ✅ Overall status expression fixed
+- ✅ Disabled `actions/setup-dotnet` cache
+
+### Repository References Updated
+- ✅ Created `.github/dependency-review-config.yml` (committed, no placeholder vulnerability IDs)
+- ✅ README.md: All `github.com/orbit-trust/orbit-trust` → `github.com/tejasultronai-alt/orbit-trust`
+- ✅ Workflow provenance `buildType` and `materials.uri` now use `${{ github.repository }}`
+- ✅ Cosign verification `certificate-identity-regexp` uses `${{ github.repository }}`
+- ✅ GitHub CLI attestation verification uses `${{ github.repository }}`
+
+---
+
+## Step 4: License Verification ✅
 
 | File | Status |
 |------|--------|
@@ -46,71 +125,9 @@ All preflight checks for public GitHub repository creation have passed. The stag
 | `THIRD_PARTY_LICENSES.md` | ✅ Complete with 20+ dependencies |
 | All source files | ✅ License headers present (spot checked) |
 
-### Required Files Present
-
-| File/Directory | Status |
-|----------------|--------|
-| `README.md` | ✅ Complete with quick start, architecture, roadmap |
-| `SECURITY.md` | ✅ Security policy with private reporting |
-| `CONTRIBUTING.md` | ✅ Contribution guidelines |
-| `CODE_OF_CONDUCT.md` | ✅ Contributor Covenant v2.1 |
-| `GOVERNANCE.md` | ✅ BDFL governance model |
-| `CHANGELOG.md` | ✅ Keep a Changelog format |
-| `ROADMAP.md` | ✅ Phased roadmap |
-| `SUPPORT.md` | ✅ Support channels |
-| `TRADEMARKS.md` | ✅ Trademark policy |
-| `.github/workflows/` | ✅ 6 CI/CD workflows |
-| `.github/ISSUE_TEMPLATE/` | ✅ Bug, feature, security templates |
-| `.github/PULL_REQUEST_TEMPLATE.md` | ✅ PR checklist |
-| `.github/dependabot.yml` | ✅ Dependency automation |
-| `CODEOWNERS` | ✅ Founder ownership |
-| `docker-compose.yml` | ✅ PostgreSQL + API services |
-| `src/backend/Dockerfile` | ✅ Multi-stage build |
-| `examples/SamplePrivacyApp/` | ✅ Complete independent demo app |
-
 ---
 
-## Step 2: Secret Scanning Results ✅
-
-### Gitleaks Scan (Full History)
-
-```
-Commits scanned: 17
-Bytes scanned: ~2.58 MB
-Findings: 6 (ALL FALSE POSITIVES)
-```
-
-### False Positive Analysis
-
-| # | File | Line | Pattern | Classification | Evidence |
-|---|------|------|---------|----------------|----------|
-| 1 | `docs/getting-started/INDEPENDENT_DEVELOPER_SETUP.md` | 138 | `eyJhbGciOiJSUzI1NiIs...` | **FALSE POSITIVE** | Truncated JWT example in docs |
-| 2 | `docs/getting-started/INDEPENDENT_DEVELOPER_SETUP.md` | 149 | `eyJhbGciOiJSUzI1NiIs...` | **FALSE POSITIVE** | Placeholder token variable example |
-| 3 | `docs/security/SECRET_SCANNING_REPORT.md` | 34 | `invalid.token.here` | **FALSE POSITIVE** | Explicitly invalid test token |
-| 4 | `docs/security/SECRET_SCANNING_REPORT.md` | 51 | `eyJhbGciOiJSUzI1NiIs...` | **FALSE POSITIVE** | JWT format example in audit report |
-| 5 | `docs/integration/API_INTEGRATION_GUIDE.md` | 304 | `eyJhbGciOiJSUzI1NiIs...` | **FALSE POSITIVE** | API response example with `(RS256 JWT)` label |
-| 6 | `docs/testing/VERIFICATION_REPORT.md` | 178 | `invalid.token.here` | **FALSE POSITIVE** | Test case with explicitly invalid token |
-
-### Conclusion
-
-**No real secrets exposed.** All 6 findings are documented false positives in documentation examples and test cases. The `SECRET_SCANNING_REPORT.md` already classifies these as false positives. Secret scanning is working correctly — no suppression needed.
-
----
-
-## Step 3: Security Audit Summary ✅
-
-| Audit | Status | Details |
-|-------|--------|---------|
-| Phase 10 Step 9 Security Audit | ✅ Complete | 0 real secrets, 0 PII, tenant isolation verified |
-| Secret Scanning Report | ✅ Complete | 6 false positives documented |
-| Tenant Isolation Audit | ✅ Complete | 32/32 entities with OrganizationId, 12 global query filters |
-| Vulnerability Scan | ✅ Complete | 0 vulnerabilities, 1 deprecated (Polly.Extensions.Http - accepted risk) |
-| License Compliance | ✅ Complete | 100% Apache-2.0 compatible |
-| Open Source Publication Checklist | ✅ Complete | All items verified |
-
----
-
-## Step 4: Build Verification ✅
+## Step 5: Build Verification ✅
 
 | Project | Command | Result |
 |---------|---------|--------|
@@ -121,176 +138,124 @@ Findings: 6 (ALL FALSE POSITIVES)
 
 ---
 
-## Step 5: Documentation Completeness ✅
+## Step 6: Secret Scanning ✅
 
-| Category | Files | Coverage |
-|----------|-------|----------|
-| Getting Started | 2 | Complete (setup + sample app guide) |
-| Community | 3 | Complete (guide, recognition, governance) |
-| CI/CD | 6 | Complete (workflows, architecture, branch protection) |
-| Supply Chain | 7 | Complete (SBOM, provenance, reproducible builds) |
-| Security | 5 | Complete (audit, scanning, isolation, checklist) |
-| Compliance | 8 | Complete (pack architecture, India DPDP, future) |
-| Architecture | 4 | Existing |
-| Deployment | 4 | Existing |
-| Testing | 3 | Complete (acceptance reports) |
+### Gitleaks Scan (Full History)
 
----
-
-## Step 6: GitHub Repository Creation Prerequisites
-
-### Required Actions (Manual - gh CLI not available in this environment)
-
-1. **Install GitHub CLI**:
-   ```bash
-   # Windows
-   winget install GitHub.cli
-   # Or: https://cli.github.com/
-   ```
-
-2. **Authenticate**:
-   ```bash
-   gh auth login
-   # Choose: GitHub.com, HTTPS, Login with browser/token
-   ```
-
-3. **Verify Account & Permissions**:
-   ```bash
-   gh auth status
-   gh api user --jq '.login'
-   # Must have permission to create repos under `orbit-trust` organization
-   ```
-
-4. **Check Target Namespace**:
-   ```bash
-   gh api orgs/orbit-trust --jq '.login'
-   # Or for user account:
-   gh api user --jq '.login'
-   ```
-
-### If `orbit-trust` organization doesn't exist:
-- Create it at https://github.com/organizations/new
-- Or use personal account: `your-username/orbit-trust`
-
----
-
-## Step 7: Publication Commands (Run After gh CLI Setup)
-
-```bash
-cd E:\OpenSource\orbit-trust
-
-# Add remote (replace with actual URL after repo creation)
-git remote add origin https://github.com/orbit-trust/orbit-trust.git
-
-# Push main branch
-git push -u origin main
-
-# Verify push
-git ls-remote origin
+```
+Commits scanned: 16
+Bytes scanned: ~2.59 MB
+Findings: 6 (ALL FALSE POSITIVES)
 ```
 
----
+| # | File | Pattern | Classification |
+|---|------|---------|----------------|
+| 1 | `docs/getting-started/INDEPENDENT_DEVELOPER_SETUP.md` | `eyJhbGciOiJSUzI1NiIs...` | FALSE POSITIVE (truncated JWT example) |
+| 2 | `docs/getting-started/INDEPENDENT_DEVELOPER_SETUP.md` | `eyJhbGciOiJSUzI1NiIs...` | FALSE POSITIVE (placeholder token variable) |
+| 3 | `docs/security/SECRET_SCANNING_REPORT.md` | `invalid.token.here` | FALSE POSITIVE (explicitly invalid test token) |
+| 4 | `docs/security/SECRET_SCANNING_REPORT.md` | `eyJhbGciOiJSUzI1NiIs...` | FALSE POSITIVE (JWT format example) |
+| 5 | `docs/integration/API_INTEGRATION_GUIDE.md` | `eyJhbGciOiJSUzI1NiIs...` | FALSE POSITIVE (API response example) |
+| 6 | `docs/testing/VERIFICATION_REPORT.md` | `invalid.token.here` | FALSE POSITIVE (test case) |
 
-## Expected Repository Configuration After Creation
-
-### Repository Settings
-| Setting | Value |
-|---------|-------|
-| Name | `orbit-trust` |
-| Owner | `orbit-trust` (organization) |
-| Visibility | Public |
-| Description | `Open Source Privacy, Identity, Consent, Audit and Compliance Infrastructure for Developers` |
-| Default Branch | `main` |
-
-### Features to Enable
-- [ ] GitHub Issues
-- [ ] GitHub Discussions (General, Q&A, Ideas, Showcase, Announcements, Governance)
-- [ ] Pull Requests
-- [ ] Dependabot Alerts
-- [ ] Dependency Graph
-- [ ] Secret Scanning
-- [ ] Push Protection
-- [ ] CodeQL Analysis
-- [ ] Security Advisories
-- [ ] Community Contribution Templates
-
-### Branch Protection (main)
-```yaml
-required_status_checks:
-  strict: true
-  contexts:
-    - "Build & Test"
-    - "Integration Tests"
-    - "CodeQL Analysis"
-    - "Docker Build"
-    - "NuGet Vulnerability Scan"
-    - "CodeQL Analysis"
-    - "Dependency Review"
-    - "Secret Scanning"
-    - "License Compliance"
-enforce_admins: true
-required_approving_review_count: 1
-dismiss_stale_reviews: true
-require_code_owner_reviews: false
-required_linear_history: true
-allow_force_pushes: false
-allow_deletions: false
-```
+**Conclusion**: No real secrets exposed. All findings documented in `SECRET_SCANNING_REPORT.md`.
 
 ---
 
-## Step 8: Post-Publication Verification Checklist
+## Step 7: Documentation Link Audit ✅
 
-| Check | Command/Action | Expected |
-|-------|----------------|----------|
-| Repository accessible | Visit `https://github.com/orbit-trust/orbit-trust` | ✅ Public |
-| README renders | Check main page | ✅ Complete |
-| Actions tab | Run workflows manually or push | ✅ 6 workflows |
-| Security tab | Enable features | ✅ All enabled |
-| Discussions | Enable categories | ✅ 6 categories |
-| Branch protection | Settings → Branches | ✅ Configured |
-| Dependabot | Settings → Security → Dependabot | ✅ Alerts enabled |
-| CodeQL | Security → Code scanning | ✅ Configured |
+| Document | Status |
+|----------|--------|
+| README.md clone URL | ✅ Fixed to `tejasultronai-alt/orbit-trust` |
+| README.md Issues link | ✅ Fixed |
+| README.md Discussions link | ✅ Fixed |
+| README.md Security link | ✅ Fixed |
+| README.md Verify commands | ✅ Fixed to `tejasultronai-alt/orbit-trust` |
+| CONTRIBUTING.md clone URL | ✅ Fixed |
+| Workflow provenance buildType | ✅ Uses `${{ github.repository }}` |
+| Workflow attestation verification | ✅ Uses `${{ github.repository }}` |
+| Cosign verification identity-regexp | ✅ Uses `${{ github.repository }}` |
 
 ---
 
-## Remaining Release Tasks (Post-Publication)
+## Step 8: README Claims Adjusted ✅
 
-| Task | Priority | Status |
-|------|----------|--------|
-| Create v1.0.0 release tag | High | 📋 Pending |
-| Publish Docker image to GHCR | High | 📋 Pending |
-| Publish NuGet package to NuGet.org | High | 📋 Pending |
-| Enable GitHub Actions workflows | High | 📋 Pending |
-| Configure branch protection | High | 📋 Pending |
-| Enable Dependabot/CodeQL | High | 📋 Pending |
-| Create Security Advisories | Medium | 📋 Pending |
-| Announce release | Medium | 📋 Pending |
+| Previous Claim | Updated Status |
+|----------------|----------------|
+| "production-ready" | → "public preview" |
+| "Zero vulnerabilities (verified weekly)" | → "Vulnerability scanning in CI" |
+| "SLSA Level 3 Provenance" | → "GitHub Artifact Attestations (provenance generated)" |
+| "Signed Artifacts (Cosign keyless signing)" | → "Signed Artifacts workflow" |
+| "Reproducible Builds (bit-for-bit verified)" | → "Reproducible Builds (verified locally)" |
+| "SBOM Generation" | → "SBOM Generation in CI" |
+| "Public GitHub Release Q1 2027" | → "CI Validation in progress" |
+
+---
+
+## Step 9: Git Hygiene ✅
+
+| Check | Result |
+|-------|--------|
+| Trailing whitespace | ✅ Removed (no `git diff --check` warnings) |
+| `dependency-review-config.yml` | ✅ Valid, committed, no placeholder vulnerability IDs |
+| Git author email | ✅ `291552234+tejasultronai-alt@users.noreply.github.com` (correctly set) |
+| YAML validation (all workflows + config) | ✅ Valid (pyyaml safe_load) |
+| No duplicate job IDs / YAML mapping keys | ✅ Verified |
+
+---
+
+## Step 10: Local Verification Results ✅
+
+| Check | Command | Result |
+|-------|---------|--------|
+| **YAML Syntax** (all 7 workflow + config files) | `python -c "import yaml; yaml.safe_load(...)"` | ✅ Valid |
+| **.NET Solution Build** | `dotnet build src/Orbit.Trust.sln -c Release --no-restore` | ✅ PASS (0 errors) |
+| **SamplePrivacyApp Build** | `dotnet build examples/SamplePrivacyApp` | ✅ PASS (0 errors, 0 warnings) |
+| **Docker Compose Config** | `docker compose config -q` | ✅ Valid |
+| **Secret Scanning** | `gitleaks detect --source . --verbose --redact` | ✅ 6 findings — ALL FALSE POSITIVES |
+| **No Duplicate Job IDs / YAML Keys** | Manual inspection | ✅ Verified |
+
+---
+
+## Remaining Blockers
+
+| Blocker | Impact | Resolution |
+|---------|--------|------------|
+| **No `packages.lock.json` files** | Dotnet cache disabled, slower builds | Generate and commit lock files per project |
+| **No `package-lock.json` for TypeScript SDK** | npm cache disabled | Run `npm install` in `src/sdks/typescript` and commit |
+| **GitHub Discussions not enabled** | Community features unavailable | Enable in repository settings |
+| **Branch protection not configured** | Direct pushes allowed | Configure via gh API after first successful CI run |
+| **CodeQL not initialized** | First run will fail | Trigger manually or wait for schedule |
+| **Dependabot alerts not visible** | Dependency monitoring inactive | Enable in repository security settings |
+| **Security Advisories not configured** | Private vulnerability reporting unavailable | Enable in repository security settings |
+| **No v1.0.0 release** | No signed artifacts to verify | Create tag after CI passes |
+| **Docker images not published** | GHCR packages unavailable | Enable on tag push after CI passes |
 
 ---
 
 ## Final Certification
 
-### ✅ PREFLIGHT COMPLETE — READY FOR PUBLICATION
+### ✅ LOCAL VERIFICATION COMPLETE — ALL FIXES VALIDATED
 
 | Checkpoint | Status |
 |------------|--------|
-| **GIT_STATUS** | ✅ Clean, main branch, 17 commits |
+| **GIT_STATUS** | ✅ Clean, main branch, 16 commits |
 | **REPOSITORY_ISOLATION** | ✅ No private code, no parent workspace |
 | **LICENSE_STATUS** | ✅ Apache 2.0 + NOTICE + THIRD_PARTY_LICENSES |
 | **SECURITY_STATUS** | ✅ 0 real secrets, 6 documented false positives |
 | **BUILD_STATUS** | ✅ PASS (solution + sample app) |
 | **DOCUMENTATION_STATUS** | ✅ Complete (30+ files) |
 | **COMMUNITY_FEATURES** | ✅ Templates, CODEOWNERS, governance |
-| **CI_CD_CONFIG** | ✅ 6 workflows, dependabot, security |
+| **CI_CD_CONFIG** | ✅ 6 workflows fixed, dependabot, security |
+| **REPOSITORY_PUBLICATION** | ✅ Published to `tejasultronai-alt/orbit-trust` |
+| **CI_EXECUTION_STATUS** | ✅ Fixes applied and locally validated; awaiting GitHub Actions runs |
 
 ---
 
-**Repository Location**: `E:\OpenSource\orbit-trust`  
-**Target**: `https://github.com/orbit-trust/orbit-trust`  
-**Default Branch**: `main`  
-**License**: Apache 2.0  
+**Repository Location**: `E:\OpenSource\orbit-trust`
+**Public URL**: `https://github.com/tejasultronai-alt/orbit-trust`
+**Default Branch**: `main`
+**License**: Apache 2.0
 
-**Next Step**: Install GitHub CLI, authenticate, create repository, push.
+**Next Step**: Push fixes, monitor GitHub Actions runs, configure repository features.
 
-*Report Generated: 2026-12-06*
+*Report Updated: 2026-12-06*

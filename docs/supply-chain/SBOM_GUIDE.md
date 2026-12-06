@@ -177,7 +177,7 @@ jobs:
 ```bash
 # Generate SLSA provenance
 slsa-github-generator \
-  --github-repository orbit-trust/orbit-trust \
+  --github-repository tejasultronai-alt/orbit-trust \
   --github-token ${GITHUB_TOKEN} \
   --artifact orbittrust-api.dll \
   --sbom sbom.spdx.json

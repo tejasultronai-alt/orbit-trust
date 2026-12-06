@@ -18,5 +18,5 @@ public interface IRetentionPolicyService : IBaseService<RetentionPolicy, Guid>
     Task<RetentionPolicy> ApplyLegalHoldAsync(Guid id, string reason, Guid appliedBy);
     Task<RetentionPolicy> ReleaseLegalHoldAsync(Guid id, Guid releasedBy);
     Task<RetentionPolicy> CreatePolicyAsync(RetentionPolicy policy);
-    Task<RetentionPolicy> EvaluateRetentionAsync(Guid productId, string dataCategory, string processingPurpose);
+    Task<RetentionPolicy?> EvaluateRetentionAsync(Guid productId, string dataCategory, string processingPurpose);
 }

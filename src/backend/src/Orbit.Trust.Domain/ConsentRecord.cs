@@ -24,7 +24,7 @@ public class ConsentRecord
     public Guid OrganizationId { get; set; }
 
     /// <summary>
-    /// MunimG user who gave consent.
+    /// User identity of the data principal who gave consent.
     /// </summary>
     [Required]
     [MaxLength(100)]

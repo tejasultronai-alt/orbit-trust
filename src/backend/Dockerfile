@@ -27,6 +27,11 @@ RUN dotnet publish "Orbit.Trust.Api.csproj" -c Release -o /app/publish
 FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS final
 WORKDIR /app
 
+# curl is used by the Docker Compose API healthcheck.
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends curl \
+    && rm -rf /var/lib/apt/lists/*
+
 # Create non-root user (using useradd for Debian-based images)
 # Use UID 1001 to avoid conflicts with existing user 1000 in base image
 RUN groupadd --gid 1001 appgroup 2>/dev/null || true && \
@@ -36,4 +41,8 @@ USER appuser
 
 COPY --from=build /app/publish .
 EXPOSE 8080
+
+HEALTHCHECK --interval=30s --timeout=10s --start-period=15s --retries=3 \
+  CMD curl -f http://localhost:8080/health || exit 1
+
 ENTRYPOINT ["dotnet", "Orbit.Trust.Api.dll"]

@@ -79,7 +79,7 @@ public class LegalRequirement
     public DateTime EffectiveDate { get; set; }
 
     /// <summary>
-    /// Applicability condition, e.g., 'all products', 'ORBIT INSTA only', 'B2B customers only'.
+    /// Applicability condition, e.g., 'all products', 'selected products', 'B2B customers only'.
     /// </summary>
     [MaxLength(200)]
     public string ApplicabilityCondition { get; set; } = "all products";

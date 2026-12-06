@@ -1692,7 +1692,7 @@ namespace Orbit.Trust.Infrastructure.Migrations
                 table: "consent_records",
                 columns: new[] { "UserId", "NoticeId", "ProductCode", "TenantId", "OrganizationId" },
                 unique: true,
-                filter: "IsActive = 1");
+                filter: "\"IsActive\" = TRUE");
 
             migrationBuilder.CreateIndex(
                 name: "IX_consent_purposes_OrganizationId",
@@ -3848,7 +3848,7 @@ namespace Orbit.Trust.Infrastructure.Migrations
                 table: "consent_records",
                 columns: new[] { "UserId", "NoticeId", "ProductCode", "TenantId" },
                 unique: true,
-                filter: "IsActive = 1");
+                filter: "\"WithdrawnAt\" IS NULL");
 
             migrationBuilder.CreateIndex(
                 name: "IX_consent_notices_ProductCode_Version_TenantId",

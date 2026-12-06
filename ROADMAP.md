@@ -75,7 +75,7 @@ ORBIT TRUST aims to be the leading open source privacy and compliance infrastruc
 - **Details**:
   - Staging repo complete at `E:\OpenSource\orbit-trust`
   - All workflows, templates, docs ready
-  - Create public `orbit-trust/orbit-trust` repository
+  - Create public `tejasultronai-alt/orbit-trust` repository
   - Push staging content
   - Configure branch protection (main, release/*, hotfix/*)
   - Enable GitHub Actions CI/CD

@@ -599,7 +599,7 @@ namespace Orbit.Trust.Infrastructure.Migrations
                 table: "consent_records",
                 columns: new[] { "UserId", "NoticeId", "ProductCode", "TenantId" },
                 unique: true,
-                filter: "IsActive = 1");
+                filter: "\"WithdrawnAt\" IS NULL");
 
             migrationBuilder.CreateIndex(
                 name: "IX_consent_records_UserIdentityId",

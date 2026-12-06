@@ -8,8 +8,8 @@
 - **FAQ**: [docs/FAQ.md](docs/FAQ.md) (if available)
 
 ### Community Support
-- **GitHub Discussions**: [GitHub Discussions](https://github.com/orbit-trust/orbit-trust/discussions) - Questions, ideas, general discussion
-- **GitHub Issues**: [GitHub Issues](https://github.com/orbit-trust/orbit-trust/issues) - Bug reports, feature requests
+- **GitHub Discussions**: [GitHub Discussions](https://github.com/tejasultronai-alt/orbit-trust/discussions) - Questions, ideas, general discussion
+- **GitHub Issues**: [GitHub Issues](https://github.com/tejasultronai-alt/orbit-trust/issues) - Bug reports, feature requests
 
 ### Professional Support
 - **Email**: support@orbit-trust.example.com
@@ -44,7 +44,7 @@
 ## Feature Requests
 
 We welcome feature requests! Please:
-1. Search existing [issues](https://github.com/orbit-trust/orbit-trust/issues) first
+1. Search existing [issues](https://github.com/tejasultronai-alt/orbit-trust/issues) first
 2. Create a new issue with the "feature" label
 3. Describe the use case and expected behavior
 5. Consider contributing the feature yourself
@@ -92,6 +92,6 @@ ORBIT TRUST is an open source project maintained by volunteers. Support is provi
 ## Feedback
 
 We value your feedback! Share your experience:
-- [GitHub Discussions](https://github.com/orbit-trust/orbit-trust/discussions)
-- [GitHub Issues](https://github.com/orbit-trust/orbit-trust/issues)
+- [GitHub Discussions](https://github.com/tejasultronai-alt/orbit-trust/discussions)
+- [GitHub Issues](https://github.com/tejasultronai-alt/orbit-trust/issues)
 - Email: feedback@orbit-trust.example.com

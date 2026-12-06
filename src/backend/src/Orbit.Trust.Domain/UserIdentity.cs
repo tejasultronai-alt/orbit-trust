@@ -37,7 +37,7 @@ public class UserIdentity
     public string? ProviderSubjectId { get; set; }
 
     /// <summary>
-    /// Identity provider name (e.g., "munimg", "google", "microsoft", "github").
+    /// Identity provider name (e.g., "enterprise-idp", "google", "microsoft", "github").
     /// </summary>
     [MaxLength(50)]
     public string? ProviderName { get; set; }

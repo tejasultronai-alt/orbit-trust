@@ -135,7 +135,7 @@ Use the [Feature Request template](../../.github/ISSUE_TEMPLATE/feature_request.
 
 Report privately via:
 - **Email**: security@orbit-trust.example.com
-- **GitHub Security Advisories**: https://github.com/orbit-trust/orbit-trust/security/advisories/new
+- **GitHub Security Advisories**: https://github.com/tejasultronai-alt/orbit-trust/security/advisories/new
 
 Include:
 - Vulnerability type and severity estimate
@@ -281,8 +281,8 @@ As contributors join:
 
 ## Questions?
 
-- **Technical**: [GitHub Discussions - Q&A](https://github.com/orbit-trust/orbit-trust/discussions/categories/q-a)
-- **General**: [GitHub Discussions - General](https://github.com/orbit-trust/orbit-trust/discussions/categories/general)
+- **Technical**: [GitHub Discussions - Q&A](https://github.com/tejasultronai-alt/orbit-trust/discussions/categories/q-a)
+- **General**: [GitHub Discussions - General](https://github.com/tejasultronai-alt/orbit-trust/discussions/categories/general)
 - **Governance**: governance@orbit-trust.example.com
 - **Security**: security@orbit-trust.example.com
 

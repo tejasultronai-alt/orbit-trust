@@ -20,7 +20,12 @@ permissions:
 
 env:
   DOTNET_VERSION: '10.0.x'
-  SOLUTION_PATH: src/Orbit.Trust.sln
+  SOLUTION_PATH: src/Orbit.Trust.sln/Orbit.Trust.slnx
+  RELEASE_VERSION: ${{ inputs.version }}
+  SYFT_VERSION: '1.57.2'
+  SYFT_SHA256: 'ad92bd3ec1b94a3df01d4d0aec199afa9c42b72e86da436ff5f837914d32706b'
+  CYCLONEDX_VERSION: '0.33.1'
+  CYCLONEDX_SHA256: 'bfc8b2538da86fe239bc53658bbb63c1c8c510a293c1e6891aa5bea5d3c58746'
 
 jobs:
   preflight-checks:
@@ -34,29 +39,32 @@ jobs:
           fetch-depth: 0
           ref: ${{ github.event.inputs.version }}
 
-      - name: Verify tag exists
+      - name: Validate release version and verify tag
         run: |
-          if ! git rev-parse --verify refs/tags/${{ github.event.inputs.version }}; then
-            echo "❌ Tag ${{ github.event.inputs.version }} does not exist"
+          if [[ ! "$RELEASE_VERSION" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "❌ Version must use the vMAJOR.MINOR.PATCH format"
+            exit 1
+          fi
+          if ! git rev-parse --verify "refs/tags/$RELEASE_VERSION" >/dev/null; then
+            echo "❌ Tag $RELEASE_VERSION does not exist"
             exit 1
           fi
           echo "✅ Tag exists"
 
-      - name: Verify commit is signed
+      - name: Verify commit signature status
         run: |
-          if git log -1 --format="%G?" ${{ github.event.inputs.version }} | grep -q "G"; then
-            echo "✅ Tag is signed"
+          SIGNATURE_STATUS=$(git log -1 --format="%G?" "$RELEASE_VERSION")
+          if [ "$SIGNATURE_STATUS" = "G" ]; then
+            echo "✅ Tag commit signature is valid"
           else
-            echo "⚠️ Tag is not signed"
+            echo "⚠️ Tag commit is not signed with a verified signature (status: $SIGNATURE_STATUS)"
           fi
 
-      - name: Verify no uncommitted changes in tag
+      - name: Verify checked-out tag matches requested version
         run: |
-          if git diff --quiet ${{ github.event.inputs.version }}; then
-            echo "✅ No uncommitted changes"
-          else
-            echo "⚠️ Uncommitted changes detected"
-          fi
+          CHECKED_OUT_TAG=$(git describe --tags --exact-match HEAD)
+          test "$CHECKED_OUT_TAG" = "$RELEASE_VERSION"
+          echo "✅ Checked-out source matches $RELEASE_VERSION"
 
   build-verification:
     name: Build Verification
@@ -74,13 +82,14 @@ jobs:
         uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '10.0.x'
-          cache: true
+          # Cache disabled until packages.lock.json files are committed
+          # cache: true
 
       - name: Restore dependencies
-        run: dotnet restore src/Orbit.Trust.sln
+        run: dotnet restore ${{ env.SOLUTION_PATH }}
 
       - name: Build solution
-        run: dotnet build src/Orbit.Trust.sln --configuration Release --no-restore
+        run: dotnet build ${{ env.SOLUTION_PATH }} --configuration Release --no-restore
 
       - name: Verify build artifacts
         run: |
@@ -117,16 +126,21 @@ jobs:
         uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '10.0.x'
-          cache: true
+          # Cache disabled until packages.lock.json files are committed
+          # cache: true
 
       - name: Restore dependencies
-        run: dotnet restore src/Orbit.Trust.sln
+        run: dotnet restore ${{ env.SOLUTION_PATH }}
 
       - name: Build
-        run: dotnet build src/Orbit.Trust.sln --configuration Release --no-restore
+        run: dotnet build ${{ env.SOLUTION_PATH }} --configuration Release --no-restore
+
+      - name: Install EF Core CLI
+        run: |
+          dotnet tool install --global dotnet-ef --version 10.0.15
+          echo "$HOME/.dotnet/tools" >> "$GITHUB_PATH"
 
       - name: Run unit tests
-        if: always()
         run: |
           if [ -d "tests/unit" ] && [ "$(ls -A tests/unit)" ]; then
             dotnet test tests/unit --configuration Release --no-build --logger "trx;LogFileName=unit-tests.trx" --results-directory TestResults/unit
@@ -135,7 +149,6 @@ jobs:
           fi
 
       - name: Setup PostgreSQL for integration tests
-        if: always()
         run: |
           docker run -d --name postgres-test \
             -e POSTGRES_USER=munimg \
@@ -153,13 +166,13 @@ jobs:
           done
 
       - name: Run database migrations
-        if: always()
         run: |
-          cd src/backend/src/Orbit.Trust.Infrastructure
-          dotnet ef database update --startup-project ../Orbit.Trust.Api --connection "Host=localhost;Port=5432;Database=orbit_trust_test;Username=munimg;Password=postgres"
+          dotnet ef database update \
+            --project src/backend/src/Orbit.Trust.Infrastructure/Orbit.Trust.Infrastructure.csproj \
+            --startup-project src/backend/src/Orbit.Trust.Api/Orbit.Trust.Api.csproj \
+            --connection "Host=localhost;Port=5432;Database=orbit_trust_test;Username=munimg;Password=postgres"
 
       - name: Run integration tests
-        if: always()
         run: |
           if [ -d "tests/integration" ] && [ "$(ls -A tests/integration)" ]; then
             dotnet test tests/integration --configuration Release --no-build --logger "trx;LogFileName=integration-tests.trx" --results-directory TestResults/integration
@@ -191,17 +204,18 @@ jobs:
         uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '10.0.x'
-          cache: true
+          # Cache disabled until packages.lock.json files are committed
+          # cache: true
 
       - name: Restore
-        run: dotnet restore src/Orbit.Trust.sln
+        run: dotnet restore ${{ env.SOLUTION_PATH }}
 
       - name: Vulnerability scan
         run: |
           echo "Scanning for vulnerable packages..."
-          dotnet list package --vulnerable --include-transitive --format json > vulnerable.json
+          dotnet package list --project "${{ env.SOLUTION_PATH }}" --vulnerable --include-transitive --format json > vulnerable.json
           cat vulnerable.json
-          if [ "$(jq '.projects[].vulnerabilities | length' vulnerable.json)" != "0" ]; then
+          if [ "$(jq '[.projects[].vulnerabilities[]?] | length' vulnerable.json)" -gt 0 ]; then
             echo "❌ Vulnerable packages found!"
             jq '.projects[].vulnerabilities[] | "\(.id) \(.severity)"' vulnerable.json
             exit 1
@@ -210,7 +224,7 @@ jobs:
 
       - name: Check deprecated packages
         run: |
-          dotnet list package --deprecated --include-transitive --format json > deprecated.json
+          dotnet package list --project "${{ env.SOLUTION_PATH }}" --deprecated --include-transitive --format json > deprecated.json
           cat deprecated.json
           if grep -q "Polly.Extensions.Http" deprecated.json; then
             echo "⚠️ Polly.Extensions.Http 3.0.0 is deprecated (Legacy)"
@@ -219,14 +233,9 @@ jobs:
 
       - name: License compliance check
         run: |
-          dotnet tool install --global dotnet-licenses
-          dotnet-licenses --input src/Orbit.Trust.sln --format csv --output licenses.csv
-          if grep -qiE "GPL|AGPL|SSPL|Copyleft|Commons-Clause|BSL" licenses.csv; then
-            echo "❌ Incompatible license found!"
-            grep -iE "GPL|AGPL|SSPL|Copyleft|Commons-Clause|BSL" licenses.csv
-            exit 1
-          fi
-          echo "✅ All licenses compatible with Apache-2.0"
+          dotnet tool install --global nuget-license --version 4.0.19
+          nuget-license -i "${{ env.SOLUTION_PATH }}" -t -a "MIT;Apache-2.0;PostgreSQL;BSD-3-Clause" -o JsonPretty -fo licenses.json
+          echo "✅ All direct and transitive dependency licenses are in the approved allow-list"
 
   docker-verification:
     name: Docker Verification
@@ -249,97 +258,19 @@ jobs:
           context: .
           file: src/backend/Dockerfile
           load: true
-          tags: orbittrust/api:verify-${{ github.event.inputs.version }}
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
-
-      - name: Verify Docker image
-      run: |
-        echo "Testing Docker image..."
-        docker run --rm orbittrust/api:verify-${{ github.event.inputs.version }} dotnet Orbit.Trust.Api.dll --version
-
-      - name: Security scan
-        uses: aquasecurity/trivy-action@master
-        with:
-          image-ref: 'orbittrust/api:verify-${{ github.event.inputs.version }}'
-          format: 'sarif'
-          output: 'trivy.sarif'
-          severity: 'CRITICAL,HIGH'
-          exit-code: '1'
-          ignore-unfixed: true
-
-      - name: Upload Trivy results
-        if: always()
-        uses: github/codeql-action/upload-sarif@v3
-        with:
-          sarif_file: 'trivy.sarif'
-          category: 'container'
-
-  sbom-verification:
-    name: SBOM Verification
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    needs: preflight-checks
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-          ref: ${{ github.event.inputs.version }}
-
-      - name: Generate SBOM
-        uses: anchore/sbom-action@v0
-        with:
-          format: spdx-json
-          output-file: sbom.spdx.json
-          path: .
-
-      - name: Verify SBOM
-      run: |
-        echo "Validating SBOM..."
-        syft validate sbom.spdx.json || echo "SPDX validation skipped"
-        cyclonedx-cli validate --input-file sbom.spdx.json || echo "CycloneDX validation skipped"
-
-      - name: Verify SBOM has required fields
-        run: |
-          echo "Checking SBOM completeness..."
-          jq -r '.packages[] | "\(.name) \(.versionInfo) \(.licenseConcluded)"' sbom.spdx.json | head -20
-          echo "✅ SBOM generated and validated"
-
-  docker-verification:
-    name: Docker Verification
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    needs: preflight-checks
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-          ref: ${{ github.event.inputs.version }}
-
-      - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v3
-
-      - name: Build Docker image
-        uses: docker/build-push-action@v5
-        with:
-          context: .
-          file: src/backend/Dockerfile
-          load: true
-          tags: orbittrust/api:verify-${{ github.event.inputs.version }}
+          tags: orbittrust/api:verify-${{ env.RELEASE_VERSION }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
       - name: Verify Docker image
         run: |
           echo "Testing Docker image..."
-          docker run --rm orbittrust/api:verify-${{ github.event.inputs.version }} dotnet Orbit.Trust.Api.dll --version
+          docker run --rm --entrypoint dotnet "orbittrust/api:verify-$RELEASE_VERSION" --info
 
       - name: Security scan
         uses: aquasecurity/trivy-action@master
         with:
-          image-ref: 'orbittrust/api:verify-${{ github.event.inputs.version }}'
+          image-ref: 'orbittrust/api:verify-${{ env.RELEASE_VERSION }}'
           format: 'sarif'
           output: 'trivy.sarif'
           severity: 'CRITICAL,HIGH'
@@ -365,18 +296,35 @@ jobs:
           fetch-depth: 0
           ref: ${{ github.event.inputs.version }}
 
-      - name: Generate SBOM
+      - name: Generate SPDX SBOM
         uses: anchore/sbom-action@v0
         with:
           format: spdx-json
           output-file: sbom.spdx.json
           path: .
+          syft-version: ${{ env.SYFT_VERSION }}
 
-      - name: Verify SBOM
+      - name: Generate CycloneDX SBOM
+        uses: anchore/sbom-action@v0
+        with:
+          format: cyclonedx-json
+          output-file: sbom.cdx.json
+          path: .
+          syft-version: ${{ env.SYFT_VERSION }}
+
+      - name: Install SBOM validation tools
         run: |
-          echo "Validating SBOM..."
-          syft validate sbom.spdx.json || echo "SPDX validation skipped"
-          cyclonedx-cli validate --input-file sbom.spdx.json || echo "CycloneDX validation skipped"
+          curl -sSfL https://github.com/CycloneDX/cyclonedx-cli/releases/download/v${{ env.CYCLONEDX_VERSION }}/cyclonedx-linux-x64 -o /usr/local/bin/cyclonedx
+          echo "${{ env.CYCLONEDX_SHA256 }}  /usr/local/bin/cyclonedx" | sha256sum -c -
+          chmod +x /usr/local/bin/cyclonedx
+          python3 -m venv "$RUNNER_TEMP/spdx-validator"
+          "$RUNNER_TEMP/spdx-validator/bin/python" -m pip install --disable-pip-version-check spdx-tools==0.8.5
+          echo "$RUNNER_TEMP/spdx-validator/bin" >> "$GITHUB_PATH"
+
+      - name: Validate generated SBOMs
+        run: |
+          pyspdxtools -i sbom.spdx.json
+          cyclonedx validate --input-file sbom.cdx.json --fail-on-errors
 
       - name: Verify SBOM has required fields
         run: |
@@ -387,14 +335,14 @@ jobs:
   release-summary:
     name: Release Verification Summary
     runs-on: ubuntu-latest
-    needs: [preflight-checks, build-verification, test-verification, security-verification, docker-verification, sbom-verification, docker-verification]
+    needs: [preflight-checks, build-verification, test-verification, security-verification, docker-verification, sbom-verification]
     if: always()
     steps:
       - name: Generate release verification summary
         run: |
           echo "# Release Verification Summary" >> $GITHUB_STEP_SUMMARY
           echo "" >> $GITHUB_STEP_SUMMARY
-          echo "**Version:** ${{ github.event.inputs.version }}" >> $GITHUB_STEP_SUMMARY
+          echo "**Version:** $RELEASE_VERSION" >> $GITHUB_STEP_SUMMARY
           echo "**Commit:** ${{ github.sha }}" >> $GITHUB_STEP_SUMMARY
           echo "" >> $GITHUB_STEP_SUMMARY
           echo "| Check | Status |" >> $GITHUB_STEP_SUMMARY
@@ -405,7 +353,5 @@ jobs:
           echo "| Security Verification | ${{ needs.security-verification.result }} |" >> $GITHUB_STEP_SUMMARY
           echo "| Docker Verification | ${{ needs.docker-verification.result }} |" >> $GITHUB_STEP_SUMMARY
           echo "| SBOM Verification | ${{ needs.sbom-verification.result }} |" >> $GITHUB_STEP_SUMMARY
-          echo "| Docker Verification | ${{ needs.docker-verification.result }} |" >> $GITHUB_STEP_SUMMARY
-          echo "| SBOM Verification | ${{ needs.sbom-verification.result }} |" >> $GITHUB_STEP_SUMMARY
           echo "" >> $GITHUB_STEP_SUMMARY
-          echo "**Overall:** ${{ needs.preflight-checks.result && needs.build-verification.result && needs.security-verification.result && 'PASS' || 'FAIL' }}" >> $GITHUB_STEP_SUMMARY
+          echo "**Overall:** ${{ needs.preflight-checks.result == 'success' && needs.build-verification.result == 'success' && (needs.test-verification.result == 'success' || github.event.inputs.skip-tests == 'true') && needs.security-verification.result == 'success' && needs.docker-verification.result == 'success' && needs.sbom-verification.result == 'success' && 'PASS' || 'FAIL' }}" >> $GITHUB_STEP_SUMMARY

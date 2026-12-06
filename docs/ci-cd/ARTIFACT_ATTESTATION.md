@@ -60,30 +60,30 @@ cosign sign --yes orbittrust/api:v1.0.0
 # Verify .NET DLL
 cosign verify-blob Orbit.Trust.Api.dll \
   --signature Orbit.Trust.Api.dll.sig \
-  --certificate-identity-regexp "https://github.com/orbit-trust/orbit-trust/.github/workflows/.*" \
+  --certificate-identity-regexp "https://github.com/tejasultronai-alt/orbit-trust/.github/workflows/.*" \
   --certificate-oidc-issuer "https://token.actions.githubusercontent.com"
 
 # Verify NuGet package
 cosign verify-blob Orbit.Trust.Sdk.nupkg \
   --signature Orbit.Trust.Sdk.nupkg.sig \
-  --certificate-identity-regexp "https://github.com/orbit-trust/orbit-trust/.github/workflows/.*" \
+  --certificate-identity-regexp "https://github.com/tejasultronai-alt/orbit-trust/.github/workflows/.*" \
   --certificate-oidc-issuer "https://token.actions.githubusercontent.com"
 
 # Verify SBOM
 cosign verify-blob sbom.spdx.json \
   --signature sbom.spdx.json.sig \
-  --certificate-identity-regexp "https://github.com/orbit-trust/orbit-trust/.github/workflows/.*" \
+  --certificate-identity-regexp "https://github.com/tejasultronai-alt/orbit-trust/.github/workflows/.*" \
   --certificate-oidc-issuer "https://token.actions.githubusercontent.com"
 
 # Verify Docker image
 cosign verify orbittrust/api:v1.0.0 \
-  --certificate-identity-regexp "https://github.com/orbit-trust/orbit-trust/.github/workflows/.*" \
+  --certificate-identity-regexp "https://github.com/tejasultronai-alt/orbit-trust/.github/workflows/.*" \
   --certificate-oidc-issuer "https://token.actions.githubusercontent.com"
 
 # Verify Provenance
 cosign verify-blob provenance.intoto.jsonl \
   --signature provenance.intoto.jsonl.sig \
-  --certificate-identity-regexp "https://github.com/orbit-trust/orbit-trust/.github/workflows/.*" \
+  --certificate-identity-regexp "https://github.com/tejasultronai-alt/orbit-trust/.github/workflows/.*" \
   --certificate-oidc-issuer "https://token.actions.githubusercontent.com"
 ```
 
@@ -113,14 +113,14 @@ cosign verify-blob provenance.intoto.jsonl \
     {"name": "sbom.spdx.json", "digest": {"sha256": "jkl012..."}}
   ],
   "predicate": {
-    "buildType": "https://github.com/orbit-trust/orbit-trust/.github/workflows/provenance.yml@refs/heads/main",
+    "buildType": "https://github.com/tejasultronai-alt/orbit-trust/.github/workflows/provenance.yml@refs/heads/main",
     "builder": {"id": "https://github.com/actions/runner"},
     "buildConfig": {
       "sourceCommit": "abc123...",
       "buildArgs": {"Configuration": "Release", "TargetFramework": "net10.0"}
     },
     "materials": [
-      {"uri": "git+https://github.com/orbit-trust/orbit-trust.git", "digest": {"sha1": "abc123..."}},
+      {"uri": "git+https://github.com/tejasultronai-alt/orbit-trust.git", "digest": {"sha1": "abc123..."}},
       {"uri": "pkg:nuget/Microsoft.EntityFrameworkCore@10.0.15", "digest": {"sha256": "..."}},
       {"uri": "pkg:nuget/OpenIddict@7.10.1", "digest": {"sha256": "..."}}
     ],
@@ -144,36 +144,36 @@ cosign verify-blob provenance.intoto.jsonl \
 # 1. Verify .NET DLL
 cosign verify-blob Orbit.Trust.Api.dll \
   --signature Orbit.Trust.Api.dll.sig \
-  --certificate-identity-regexp "https://github.com/orbit-trust/orbit-trust/.github/workflows/.*" \
+  --certificate-identity-regexp "https://github.com/tejasultronai-alt/orbit-trust/.github/workflows/.*" \
   --certificate-oidc-issuer "https://token.actions.githubusercontent.com"
 
 # Verify NuGet package
 cosign verify-blob Orbit.Trust.Sdk.nupkg \
   --signature Orbit.Trust.Sdk.nupkg.sig \
-  --certificate-identity-regexp "https://github.com/orbit-trust/orbit-trust/.github/workflows/.*" \
+  --certificate-identity-regexp "https://github.com/tejasultronai-alt/orbit-trust/.github/workflows/.*" \
   --certificate-oidc-issuer "https://token.actions.githubusercontent.com"
 
 # Verify Docker image
 cosign verify orbittrust/api:v1.0.0 \
-  --certificate-identity-regexp "https://github.com/orbit-trust/orbit-trust/.github/workflows/.*" \
+  --certificate-identity-regexp "https://github.com/tejasultronai-alt/orbit-trust/.github/workflows/.*" \
   --certificate-oidc-issuer "https://token.actions.githubusercontent.com"
 
 # Verify SBOM
 cosign verify-blob sbom.spdx.json \
   --signature sbom.spdx.json.sig \
-  --certificate-identity-regexp "https://github.com/orbit-trust/orbit-trust/.github/workflows/.*" \
+  --certificate-identity-regexp "https://github.com/tejasultronai-alt/orbit-trust/.github/workflows/.*" \
   --certificate-oidc-issuer "https://token.actions.githubusercontent.com"
 
 # Verify Provenance
 cosign verify-blob provenance.intoto.jsonl \
   --signature provenance.intoto.jsonl.sig \
-  --certificate-identity-regexp "https://github.com/orbit-trust/orbit-trust/.github/workflows/.*" \
+  --certificate-identity-regexp "https://github.com/tejasultronai-alt/orbit-trust/.github/workflows/.*" \
   --certificate-oidc-issuer "https://token.actions.githubusercontent.com"
 
 # Verify SLSA Provenance
 slsa-verifier verify-artifact \
   --provenance-path provenance.intoto.jsonl \
-  --source-uri github.com/orbit-trust/orbit-trust \
+  --source-uri github.com/tejasultronai-alt/orbit-trust \
   --source-tag v1.0.0 \
   artifact Orbit.Trust.Api.dll
 ```
@@ -187,8 +187,8 @@ slsa-verifier verify-artifact \
 | Claim | Value | Purpose |
 |-------|-------|---------|
 | `iss` | `https://token.actions.githubusercontent.com` | Issuer |
-| `sub` | `repo:orbit-trust/orbit-trust:ref:refs/tags/v1.0.0` | Subject |
-| `repository` | `orbit-trust/orbit-trust` | Repository |
+| `sub` | `repo:tejasultronai-alt/orbit-trust:ref:refs/tags/v1.0.0` | Subject |
+| `repository` | `tejasultronai-alt/orbit-trust` | Repository |
 | `repository_owner` | `orbit-trust` | Owner |
 | `run_id` | `123456789` | Run ID |
 | `run_number` | `42` | Run Number |
@@ -204,9 +204,9 @@ package cosign
 
 # Allow signatures from ORBIT TRUST GitHub Actions
 allow := {
-  input.certificate_identity_matches("https://github.com/orbit-trust/orbit-trust/.github/workflows/.*")
+  input.certificate_identity_matches("https://github.com/tejasultronai-alt/orbit-trust/.github/workflows/.*")
   input.certificate_oidc_issuer == "https://token.actions.githubusercontent.com"
-  input.certificate_github_workflow_repository == "orbit-trust/orbit-trust"
+  input.certificate_github_workflow_repository == "tejasultronai-alt/orbit-trust"
 }
 ```
 
@@ -231,20 +231,20 @@ echo "🔍 Verifying ORBIT TRUST $VERSION release artifacts..."
 echo "🔐 Verifying DLL signatures..."
 cosign verify-blob artifacts/api/Orbit.Trust.Api.dll \
   --signature artifacts/api/Orbit.Trust.Api.dll.sig \
-  --certificate-identity-regexp "https://github.com/orbit-trust/orbit-trust/.github/workflows/.*" \
+  --certificate-identity-regexp "https://github.com/tejasultronai-alt/orbit-trust/.github/workflows/.*" \
   --certificate-oidc-issuer "https://token.actions.githubusercontent.com" \
   || { echo "❌ API DLL signature verification failed"; exit 1; }
 
 cosign verify-blob artifacts/sdk/Orbit.Trust.Sdk.dll \
   --signature artifacts/sdk/Orbit.Trust.Sdk.dll.sig \
-  --certificate-identity-regexp "https://github.com/orbit-trust/orbit-trust/.github/workflows/.*" \
+  --certificate-identity-regexp "https://github.com/tejasultronai-alt/orbit-trust/.github/workflows/.*" \
   --certificate-oidc-issuer "https://token.actions.githubusercontent.com" \
   || { echo "❌ SDK DLL signature verification failed"; exit 1; }
 
 # Verify NuGet package
 cosign verify-blob artifacts/sdk/Orbit.Trust.Sdk.nupkg \
   --signature artifacts/sdk/Orbit.Trust.Sdk.nupkg.sig \
-  --certificate-identity-regexp "https://github.com/orbit-trust/orbit-trust/.github/workflows/.*" \
+  --certificate-identity-regexp "https://github.com/tejasultronai-alt/orbit-trust/.github/workflows/.*" \
   --certificate-oidc-issuer "https://token.actions.githubusercontent.com" \
   || { echo "❌ NuGet package signature verification failed"; exit 1; }
 
@@ -252,7 +252,7 @@ cosign verify-blob artifacts/sdk/Orbit.Trust.Sdk.nupkg \
 echo "📋 Verifying SBOM..."
 cosign verify-blob sbom.spdx.json \
   --signature sbom.spdx.json.sig \
-  --certificate-identity-regexp "https://github.com/orbit-trust/orbit-trust/.github/workflows/.*" \
+  --certificate-identity-regexp "https://github.com/tejasultronai-alt/orbit-trust/.github/workflows/.*" \
   --certificate-oidc-issuer "https://token.actions.githubusercontent.com" \
   || { echo "❌ SBOM signature verification failed"; exit 1; }
 
@@ -260,7 +260,7 @@ cosign verify-blob sbom.spdx.json \
 echo "📋 Verifying Provenance..."
 cosign verify-blob provenance.intoto.jsonl \
   --signature provenance.intoto.jsonl.sig \
-  --certificate-identity-regexp "https://github.com/orbit-trust/orbit-trust/.github/workflows/.*" \
+  --certificate-identity-regexp "https://github.com/tejasultronai-alt/orbit-trust/.github/workflows/.*" \
   --certificate-oidc-issuer "https://token.actions.githubusercontent.com" \
   || { echo "❌ Provenance signature verification failed"; exit 1; }
 
@@ -268,14 +268,14 @@ cosign verify-blob provenance.intoto.jsonl \
 echo "🔗 Verifying SLSA Provenance..."
 slsa-verifier verify-artifact \
   --provenance-path provenance.intoto.jsonl \
-  --source-uri github.com/orbit-trust/orbit-trust \
+  --source-uri github.com/tejasultronai-alt/orbit-trust \
   --source-tag v1.0.0 \
   artifact Orbit.Trust.Api.dll
 
 # 3. Verify Docker Image
 echo "🐳 Verifying Docker Image..."
 cosign verify orbittrust/api:v1.0.0 \
-  --certificate-identity-regexp "https://github.com/orbit-trust/orbit-trust/.github/workflows/.*" \
+  --certificate-identity-regexp "https://github.com/tejasultronai-alt/orbit-trust/.github/workflows/.*" \
   --certificate-oidc-issuer "https://token.actions.githubusercontent.com" \
   || { echo "❌ Docker image verification failed"; exit 1; }
 
@@ -305,7 +305,7 @@ go install github.com/slsa-framework/slsa-verifier/v2/cli/slsa-verifier@latest
 # Verify artifact
 slsa-verifier verify-artifact \
   --provenance-path provenance.intoto.jsonl \
-  --source-uri github.com/orbit-trust/orbit-trust \
+  --source-uri github.com/tejasultronai-alt/orbit-trust \
   --source-tag v1.0.0 \
   artifact Orbit.Trust.Api.dll
 ```
@@ -314,10 +314,10 @@ slsa-verifier verify-artifact \
 
 ```
 ✅ Verification passed for Orbit.Trust.Api.dll
-   ✓ Source URI matches: github.com/orbit-trust/orbit-trust
+   ✓ Source URI matches: github.com/tejasultronai-alt/orbit-trust
    ✓ Source tag matches: v1.0.0
    ✓ Provenance predicate type: https://slsa.dev/provenance/v1
-   ✓ Build type: https://github.com/orbit-trust/orbit-trust/.github/workflows/provenance.yml
+   ✓ Build type: https://github.com/tejasultronai-alt/orbit-trust/.github/workflows/provenance.yml
    ✓ Builder ID: https://github.com/actions/runner
    ✓ Materials verified: 15 dependencies
    ✓ Subject digest matches: sha256:abc123...

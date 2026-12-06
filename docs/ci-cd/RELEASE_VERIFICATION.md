@@ -275,24 +275,24 @@ cosign sign --yes orbittrust/api:v1.0.0
 # Verify DLL signature
 cosign verify-blob Orbit.Trust.Api.dll \
   --signature Orbit.Trust.Api.dll.sig \
-  --certificate-identity-regexp "https://github.com/orbit-trust/orbit-trust/.github/workflows/.*" \
+  --certificate-identity-regexp "https://github.com/tejasultronai-alt/orbit-trust/.github/workflows/.*" \
   --certificate-oidc-issuer "https://token.actions.githubusercontent.com"
 
 # Verify NuGet package
 cosign verify-blob Orbit.Trust.Sdk.nupkg \
   --signature Orbit.Trust.Sdk.nupkg.sig \
-  --certificate-identity-regexp "https://github.com/orbit-trust/orbit-trust/.github/workflows/.*" \
+  --certificate-identity-regexp "https://github.com/tejasultronai-alt/orbit-trust/.github/workflows/.*" \
   --certificate-oidc-issuer "https://token.actions.githubusercontent.com"
 
 # Verify SBOM
 cosign verify-blob sbom.spdx.json \
   --signature sbom.spdx.json.sig \
-  --certificate-identity-regexp "https://github.com/orbit-trust/orbit-trust/.github/workflows/.*" \
+  --certificate-identity-regexp "https://github.com/tejasultronai-alt/orbit-trust/.github/workflows/.*" \
   --certificate-oidc-issuer "https://token.actions.githubusercontent.com"
 
 # Verify Docker image
 cosign verify orbittrust/api:v1.0.0 \
-  --certificate-identity-regexp "https://github.com/orbit-trust/orbit-trust/.github/workflows/.*" \
+  --certificate-identity-regexp "https://github.com/tejasultronai-alt/orbit-trust/.github/workflows/.*" \
   --certificate-oidc-issuer "https://token.actions.githubusercontent.com"
 ```
 
@@ -304,7 +304,7 @@ cosign verify orbittrust/api:v1.0.0 \
 # Verify SLSA provenance
 slsa-verifier verify-artifact \
   --provenance-path provenance.intoto.jsonl \
-  --source-uri github.com/orbit-trust/orbit-trust \
+  --source-uri github.com/tejasultronai-alt/orbit-trust \
   --source-tag v1.0.0 \
   artifact Orbit.Trust.Api.dll
 ```
@@ -413,6 +413,6 @@ git push origin v1.0.1
 ## Contact
 
 For release verification issues:
-- GitHub Issues: https://github.com/orbit-trust/orbit-trust/issues
+- GitHub Issues: https://github.com/tejasultronai-alt/orbit-trust/issues
 - Security: security@orbit-trust.example.com
 - Maintainers: @orbit-trust/maintainers

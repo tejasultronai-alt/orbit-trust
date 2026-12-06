@@ -25,7 +25,7 @@ public class ProductRegistry
     public Guid OrganizationId { get; set; }
 
     /// <summary>
-    /// Product code, e.g., 'orbit-insta', 'orbit-relay', 'munimg', 'orbit-smarprint'.
+    /// Product code, e.g., 'core', 'privacy', 'compliance'.
     /// Unique within the organization.
     /// </summary>
     [Required]
@@ -107,7 +107,7 @@ public class ProductRegistry
     /// <summary>
     /// Whether product-specific DPDP compliance is configured.
     /// </summary>
-    [MaxLength(10)]
+    [MaxLength(20)]
     public string DpdpComplianceStatus { get; set; } = "not_assessed";
 
     /// <summary>

@@ -94,8 +94,8 @@ OPENIDDICT_ENCRYPTION_CERT_PATH=/app/certs/encryption.pfx
 OPENIDDICT_CERT_PASSWORD_FILE=/run/secrets/openiddict_cert_password
 
 # CORS
-Cors__AllowedOrigins__0=https://orbitinsta.in
-Cors__AllowedOrigins__1=https://www.orbitinsta.in
+Cors__AllowedOrigins__0=https://app.example.com
+Cors__AllowedOrigins__1=https://www.example.com
 
 # Rate Limiting (optional overrides)
 RateLimiting__TokenEndpoint__PermitLimit=10

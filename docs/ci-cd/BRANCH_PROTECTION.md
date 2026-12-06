@@ -58,7 +58,7 @@ branch_protection:
 
 ```bash
 # Enable branch protection via GitHub API
-gh api repos/orbit-trust/orbit-trust/branches/main/protection \
+gh api repos/tejasultronai-alt/orbit-trust/branches/main/protection \
   --method PUT \
   --field required_status_checks='{"strict":true,"contexts":["Build & Test","Integration Tests","CodeQL Analysis","Docker Build","NuGet Vulnerability Scan","CodeQL Analysis","Dependency Review","Secret Scanning","License Compliance"]}' \
   --field enforce_admins=true \
@@ -243,7 +243,7 @@ branch_protection:
 
 ```bash
 # Main branch
-gh api repos/orbit-trust/orbit-trust/branches/main/protection \
+gh api repos/tejasultronai-alt/orbit-trust/branches/main/protection \
   --method PUT \
   --input - <<'EOF'
 {
@@ -276,7 +276,7 @@ EOF
 ### Release Branch Protection
 
 ```bash
-gh api repos/orbit-trust/orbit-trust/branches/release/v1.0.0/protection \
+gh api repos/tejasultronai-alt/orbit-trust/branches/release/v1.0.0/protection \
   --method PUT \
   --input - <<'EOF'
 {
@@ -298,7 +298,7 @@ EOF
 ### Hotfix Branch Protection
 
 ```bash
-gh api repos/orbit-trust/orbit-trust/branches/hotfix/v1.0.1/protection \
+gh api repos/tejasultronai-alt/orbit-trust/branches/hotfix/v1.0.1/protection \
   --method PUT \
   --input - <<'EOF'
 {
@@ -324,13 +324,13 @@ EOF
 
 ```bash
 # Check main branch protection
-gh api repos/orbit-trust/orbit-trust/branches/main/protection
+gh api repos/tejasultronai-alt/orbit-trust/branches/main/protection
 
 # Check release branch protection
-gh api repos/orbit-trust/orbit-trust/branches/release/v1.0.0/protection
+gh api repos/tejasultronai-alt/orbit-trust/branches/release/v1.0.0/protection
 
 # List all protected branches
-gh api repos/orbit-trust/orbit-trust/branches --jq '.[] | select(.protection.enabled == true) | .name'
+gh api repos/tejasultronai-alt/orbit-trust/branches --jq '.[] | select(.protection.enabled == true) | .name'
 ```
 
 ### Verify Status Checks
@@ -340,7 +340,7 @@ gh api repos/orbit-trust/orbit-trust/branches --jq '.[] | select(.protection.ena
 gh pr checks 123 --json name,conclusion
 
 # Check required contexts for branch
-gh api repos/orbit-trust/orbit-trust/branches/main/protection --jq '.required_status_checks.contexts[]'
+gh api repos/tejasultronai-alt/orbit-trust/branches/main/protection --jq '.required_status_checks.contexts[]'
 ```
 
 ---
@@ -353,17 +353,17 @@ In case of emergency requiring direct push to main:
 
 1. **Authorization**: Two maintainers must approve
 2. **Documentation**: Create incident issue
-2. **Temporary disable**: `gh api repos/orbit-trust/orbit-trust/branches/main/protection --method DELETE`
+2. **Temporary disable**: `gh api repos/tejasultronai-alt/orbit-trust/branches/main/protection --method DELETE`
 3. **Push fix**: `git push origin main`
 4. **Re-enable**: Re-apply protection
 5. **Document**: Update incident log
 
 ```bash
 # Emergency disable (use sparingly)
-gh api repos/orbit-trust/orbit-trust/branches/main/protection --method DELETE
+gh api repos/tejasultronai-alt/orbit-trust/branches/main/protection --method DELETE
 
 # Emergency re-enable
-gh api repos/orbit-trust/orbit-trust/branches/main/protection --method PUT --input - <<'EOF'
+gh api repos/tejasultronai-alt/orbit-trust/branches/main/protection --method PUT --input - <<'EOF'
 {
   "required_status_checks": {"strict": true, "contexts": [...]},
   "enforce_admins": true,
@@ -393,7 +393,7 @@ EOF
 
 ```bash
 # View protection changes
-gh api repos/orbit-trust/orbit-trust/audit-log --jq '.[] | select(.action | contains("branch_protection")) | {action, actor, timestamp, details}'
+gh api repos/tejasultronai-alt/orbit-trust/audit-log --jq '.[] | select(.action | contains("branch_protection")) | {action, actor, timestamp, details}'
 ```
 
 ---

@@ -7,8 +7,10 @@ services:
       POSTGRES_USER: munimg
       POSTGRES_PASSWORD_FILE: /run/secrets/db_password
       POSTGRES_DB: orbit_trust
+    secrets:
+      - db_password
     ports:
-      - "5433:5432"
+      - "${ORBIT_TRUST_DB_PORT:-5433}:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
@@ -42,7 +44,7 @@ services:
       - OPENIDDICT_ENCRYPTION_CERT_PATH=/app/certs/encryption.pfx
       - OPENIDDICT_CERT_PASSWORD_FILE=/run/secrets/openiddict_cert_password
     ports:
-      - "8080:8080"
+      - "${ORBIT_TRUST_API_PORT:-8080}:8080"
     volumes:
       - ./certs:/app/certs:ro
     secrets:

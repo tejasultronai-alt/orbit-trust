@@ -30,7 +30,7 @@ ORBIT TRUST values all contributions. This policy defines how we recognize contr
 ### 1. GitHub Contributors Graph
 
 Automatic for all merged PRs:
-- https://github.com/orbit-trust/orbit-trust/graphs/contributors
+- https://github.com/tejasultronai-alt/orbit-trust/graphs/contributors
 
 ### 2. CHANGELOG.md
 

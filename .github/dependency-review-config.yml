@@ -1,0 +1,9 @@
+# Dependency Review Configuration
+# Supported configuration keys follow actions/dependency-review-action.
+# Fail on high/critical advisories and accept only the licenses approved for this repository.
+fail_on_severity: high
+allow_licenses:
+  - MIT
+  - Apache-2.0
+  - BSD-3-Clause
+  - PostgreSQL

@@ -46,8 +46,9 @@ builder.Services.AddSwaggerGen(c =>
 });
 
 // Configure CORS - explicit allowlist, no wildcard with credentials
-var allowedOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() 
-    ?? new[] { "https://orbitinsta.in", "https://www.orbitinsta.in" };
+var allowedOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>()?
+    .Where(origin => !string.IsNullOrWhiteSpace(origin))
+    .ToArray() ?? Array.Empty<string>();
 
 builder.Services.AddCors(options =>
 {
@@ -58,7 +59,7 @@ builder.Services.AddCors(options =>
               .WithHeaders("Authorization", "Content-Type", "X-Correlation-Id")
               .AllowCredentials();
     });
-    
+
     options.AddPolicy("DevelopmentPolicy", policy =>
     {
         policy.AllowAnyOrigin()
@@ -71,7 +72,7 @@ builder.Services.AddCors(options =>
 builder.Services.AddRateLimiter(options =>
 {
     options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
-    
+
     // Token endpoint: stricter limit
     options.AddFixedWindowLimiter("TokenEndpoint", opt =>
     {
@@ -80,7 +81,16 @@ builder.Services.AddRateLimiter(options =>
         opt.QueueProcessingOrder = System.Threading.RateLimiting.QueueProcessingOrder.OldestFirst;
         opt.QueueLimit = 5;
     });
-    
+
+    // General API endpoint: moderate limit
+    options.AddFixedWindowLimiter("GeneralApi", opt =>
+    {
+        opt.PermitLimit = 100;
+        opt.Window = TimeSpan.FromMinutes(1);
+        opt.QueueProcessingOrder = System.Threading.RateLimiting.QueueProcessingOrder.OldestFirst;
+        opt.QueueLimit = 20;
+    });
+
     // Consents API: moderate limit
     options.AddFixedWindowLimiter("ConsentsApi", opt =>
     {
@@ -89,7 +99,7 @@ builder.Services.AddRateLimiter(options =>
         opt.QueueProcessingOrder = System.Threading.RateLimiting.QueueProcessingOrder.OldestFirst;
         opt.QueueLimit = 20;
     });
-    
+
     // Privacy API: moderate limit
     options.AddFixedWindowLimiter("PrivacyApi", opt =>
     {
@@ -100,21 +110,69 @@ builder.Services.AddRateLimiter(options =>
     });
 });
 
-// Configure PostgreSQL database connection
-// Relies on environment variables set by docker-compose.yml (DefaultConnection__*)
-// or appsettings.json. The ?? fallback is removed to ensure Docker env vars are used.
+// Configure PostgreSQL database connection.
+// Supports ConnectionStrings:DefaultConnection and component-based Docker settings,
+// including password-file secrets.
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection");
-if (string.IsNullOrEmpty(connectionString))
+
+if (string.IsNullOrWhiteSpace(connectionString))
 {
-    throw new InvalidOperationException("Connection string 'DefaultConnection' not found. " +
-        "Set it via appsettings.json or environment variables (DefaultConnection__Host, DefaultConnection__Port, etc.).");
+    var host = builder.Configuration["DefaultConnection:Host"];
+    var database = builder.Configuration["DefaultConnection:Database"];
+    var username = builder.Configuration["DefaultConnection:Username"];
+    var password = builder.Configuration["DefaultConnection:Password"];
+    var passwordFile = builder.Configuration["DefaultConnection:Password_FILE"];
+    var portValue = builder.Configuration["DefaultConnection:Port"];
+
+    if (string.IsNullOrWhiteSpace(password) && !string.IsNullOrWhiteSpace(passwordFile))
+    {
+        if (!File.Exists(passwordFile))
+        {
+            throw new FileNotFoundException(
+                "Database password secret file was not found.",
+                passwordFile);
+        }
+
+        password = File.ReadAllText(passwordFile).Trim();
+    }
+
+    if (!string.IsNullOrWhiteSpace(host) &&
+        !string.IsNullOrWhiteSpace(database) &&
+        !string.IsNullOrWhiteSpace(username) &&
+        !string.IsNullOrWhiteSpace(password))
+    {
+        if (!int.TryParse(portValue, out var port))
+        {
+            port = 5432;
+        }
+
+        var connectionBuilder = new Npgsql.NpgsqlConnectionStringBuilder
+        {
+            Host = host,
+            Port = port,
+            Database = database,
+            Username = username,
+            Password = password
+        };
+
+        connectionString = connectionBuilder.ConnectionString;
+    }
+}
+
+if (string.IsNullOrWhiteSpace(connectionString))
+{
+    throw new InvalidOperationException(
+        "Connection string 'DefaultConnection' is not configured. " +
+        "Set ConnectionStrings__DefaultConnection or the DefaultConnection__Host, " +
+        "DefaultConnection__Port, DefaultConnection__Database, " +
+        "DefaultConnection__Username and DefaultConnection__Password settings.");
 }
 builder.Services.AddDbContext<OrbitTrustDbContext>(options =>
     options.UseNpgsql(connectionString));
 
 // Configure OpenIddict signing/encryption certificates
-X509Certificate2 signingCertificate = null;
-X509Certificate2 encryptionCertificate = null;
+X509Certificate2? signingCertificate = null;
+X509Certificate2? encryptionCertificate = null;
 
 if (builder.Environment.IsDevelopment())
 {
@@ -125,10 +183,15 @@ else
 {
     var certPath = builder.Configuration["OPENIDDICT_SIGNING_CERT_PATH"] ?? "/app/certs/signing.pfx";
     var encCertPath = builder.Configuration["OPENIDDICT_ENCRYPTION_CERT_PATH"] ?? "/app/certs/encryption.pfx";
-    var certPassword = builder.Configuration["OPENIDDICT_CERT_PASSWORD"] ?? 
-        (File.Exists("/run/secrets/openiddict_cert_password") 
-            ? File.ReadAllText("/run/secrets/openiddict_cert_password").Trim() 
-            : Environment.GetEnvironmentVariable("OPENIDDICT_CERT_PASSWORD"));
+    var certPasswordFile = builder.Configuration["OPENIDDICT_CERT_PASSWORD_FILE"]
+        ?? "/run/secrets/openiddict_cert_password";
+    var certPassword = builder.Configuration["OPENIDDICT_CERT_PASSWORD"]
+        ?? Environment.GetEnvironmentVariable("OPENIDDICT_CERT_PASSWORD");
+
+    if (string.IsNullOrWhiteSpace(certPassword) && File.Exists(certPasswordFile))
+    {
+        certPassword = File.ReadAllText(certPasswordFile).Trim();
+    }
 
     if (string.IsNullOrEmpty(certPassword))
     {
@@ -140,8 +203,8 @@ else
         throw new InvalidOperationException($"Production certificates not found at {certPath} and {encCertPath}");
     }
 
-    signingCertificate = new X509Certificate2(certPath, certPassword, X509KeyStorageFlags.MachineKeySet | X509KeyStorageFlags.PersistKeySet | X509KeyStorageFlags.Exportable);
-    encryptionCertificate = new X509Certificate2(encCertPath, certPassword, X509KeyStorageFlags.MachineKeySet | X509KeyStorageFlags.PersistKeySet | X509KeyStorageFlags.Exportable);
+    signingCertificate = X509CertificateLoader.LoadPkcs12FromFile(certPath, certPassword, X509KeyStorageFlags.MachineKeySet | X509KeyStorageFlags.PersistKeySet | X509KeyStorageFlags.Exportable);
+    encryptionCertificate = X509CertificateLoader.LoadPkcs12FromFile(encCertPath, certPassword, X509KeyStorageFlags.MachineKeySet | X509KeyStorageFlags.PersistKeySet | X509KeyStorageFlags.Exportable);
 }
 
 // Orbit.Trust OAuth 2.0 / OpenID Connect configuration via OpenIddict 7.10.1
@@ -150,7 +213,8 @@ builder.Services.AddOpenIddict()
     .AddCore(options =>
     {
         options.UseEntityFrameworkCore()
-            .UseDbContext<OrbitTrustDbContext>();
+            .UseDbContext<OrbitTrustDbContext>()
+            .ReplaceDefaultEntities<Guid>();
     })
 
     .AddServer(options =>
@@ -199,13 +263,13 @@ builder.Services.AddScoped<IRetentionPolicyService, RetentionPolicyService>();
 // Configure authorization policies
 builder.Services.AddAuthorization(options =>
 {
-    options.AddPolicy("ConsentsRead", policy => policy.RequireAuthenticatedUser().RequireAssertion(context => 
+    options.AddPolicy("ConsentsRead", policy => policy.RequireAuthenticatedUser().RequireAssertion(context =>
         context.User.HasClaim(c => c.Type == "scope" && c.Value.Contains("consents.read"))));
-    options.AddPolicy("ConsentsWrite", policy => policy.RequireAuthenticatedUser().RequireAssertion(context => 
+    options.AddPolicy("ConsentsWrite", policy => policy.RequireAuthenticatedUser().RequireAssertion(context =>
         context.User.HasClaim(c => c.Type == "scope" && c.Value.Contains("consents.write"))));
-    options.AddPolicy("PrivacyRead", policy => policy.RequireAuthenticatedUser().RequireAssertion(context => 
+    options.AddPolicy("PrivacyRead", policy => policy.RequireAuthenticatedUser().RequireAssertion(context =>
         context.User.HasClaim(c => c.Type == "scope" && c.Value.Contains("privacy.read"))));
-    options.AddPolicy("PrivacyWrite", policy => policy.RequireAuthenticatedUser().RequireAssertion(context => 
+    options.AddPolicy("PrivacyWrite", policy => policy.RequireAuthenticatedUser().RequireAssertion(context =>
         context.User.HasClaim(c => c.Type == "scope" && c.Value.Contains("privacy.write"))));
 });
 
@@ -218,7 +282,6 @@ if (app.Environment.IsDevelopment())
     {
         var context = scope.ServiceProvider.GetRequiredService<OrbitTrustDbContext>();
         OrbitTrustSeed.SeedAsync(context).GetAwaiter().GetResult();
-        await RegisterOrbitInstaClient(scope.ServiceProvider);
     }
 }
 
@@ -255,10 +318,10 @@ app.Use(async (context, next) =>
 {
     var correlationId = context.Request.Headers["X-Correlation-Id"].FirstOrDefault() ?? Guid.NewGuid().ToString("N");
     context.Response.Headers["X-Correlation-Id"] = correlationId;
-    
+
     var startTime = DateTime.UtcNow;
     var originalBody = context.Response.Body;
-    
+
     try
     {
         await next();
@@ -279,7 +342,7 @@ app.Use(async (context, next) =>
             ClientIp = GetClientIp(context),
             UserAgent = context.Request.Headers["User-Agent"].FirstOrDefault()
         };
-        
+
         // Log audit entry (in production, write to structured log sink)
         if (!app.Environment.IsDevelopment() || context.Response.StatusCode >= 400)
         {
@@ -300,12 +363,12 @@ static string GetClientIp(HttpContext context)
         if (ips.Length > 0)
             return HashIp(ips[0].Trim());
     }
-    
+
     // Check X-Real-IP header
     var realIp = context.Request.Headers["X-Real-IP"].FirstOrDefault();
     if (!string.IsNullOrEmpty(realIp))
         return HashIp(realIp);
-    
+
     // Fallback to connection remote IP
     return HashIp(context.Connection.RemoteIpAddress?.ToString() ?? "unknown");
 }
@@ -314,7 +377,7 @@ static string HashIp(string ip)
 {
     if (string.IsNullOrEmpty(ip) || ip == "unknown" || ip == "::1" || ip == "127.0.0.1")
         return "local";
-    
+
     using var sha256 = SHA256.Create();
     var hash = sha256.ComputeHash(Encoding.UTF8.GetBytes(ip));
     return Convert.ToHexString(hash)[..16]; // First 16 chars for correlation
@@ -323,10 +386,16 @@ static string HashIp(string ip)
 // Consents API - protected with bearer token validation
 app.MapPost("/api/consents", async (HttpContext context, OrbitTrustDbContext dbContext) =>
 {
-    var userId = context.User?.FindFirst("sub")?.Value ?? "orbit-insta-service";
-    var productCode = context.Request.Query["productCode"];
-    var purpose = context.Request.Query["purpose"];
-    var consentText = context.Request.Query["consentText"];
+    var userId = context.User?.FindFirst("sub")?.Value;
+
+    if (userId == null)
+    {
+        context.Response.StatusCode = 401;
+        return Results.Unauthorized();
+    }
+
+    var productCode = context.Request.Query["productCode"].ToString();
+    var purpose = context.Request.Query["purpose"].ToString();
 
     var consent = new Orbit.Trust.Domain.ConsentRecord
     {
@@ -337,7 +406,7 @@ app.MapPost("/api/consents", async (HttpContext context, OrbitTrustDbContext dbC
         NoticeVersion = "1.0",
         GivenAt = DateTime.UtcNow,
         IpAddressHash = HashIp(GetClientIp(context)),
-        AuditTrail = $"Created via ORBIT INSTA, scope: consents.write",
+        AuditTrail = $"Created via ORBIT TRUST, scope: consents.write",
         CreatedAt = DateTime.UtcNow,
         UpdatedAt = DateTime.UtcNow
     };
@@ -354,8 +423,15 @@ app.MapPost("/api/consents", async (HttpContext context, OrbitTrustDbContext dbC
 // Consent lookup
 app.MapGet("/api/consents", async (HttpContext context, OrbitTrustDbContext dbContext) =>
 {
-    var userId = context.User?.FindFirst("sub")?.Value ?? "orbit-insta-service";
-    var productCode = context.Request.Query["productCode"];
+    var userId = context.User?.FindFirst("sub")?.Value;
+
+    if (userId == null)
+    {
+        context.Response.StatusCode = 401;
+        return Results.Unauthorized();
+    }
+
+    var productCode = context.Request.Query["productCode"].ToString();
 
     var consents = dbContext.ConsentRecord
         .Where(c => c.UserId == userId && c.ProductCode == productCode)
@@ -370,9 +446,16 @@ app.MapGet("/api/consents", async (HttpContext context, OrbitTrustDbContext dbCo
 // Privacy requests
 app.MapPost("/api/privacy-requests", async (HttpContext context, OrbitTrustDbContext dbContext) =>
 {
-    var userId = context.User?.FindFirst("sub")?.Value ?? "orbit-insta-service";
-    var requestType = context.Request.Query["requestType"];
-    var details = context.Request.Query["details"];
+    var userId = context.User?.FindFirst("sub")?.Value;
+
+    if (userId == null)
+    {
+        context.Response.StatusCode = 401;
+        return Results.Unauthorized();
+    }
+
+    var requestType = context.Request.Query["requestType"].ToString();
+    var details = context.Request.Query["details"].ToString();
 
     var requestId = $"OIT-PR-{DateTime.UtcNow:yyyyMMdd}-{new Random().Next(1000000):D7}";
 
@@ -381,7 +464,7 @@ app.MapPost("/api/privacy-requests", async (HttpContext context, OrbitTrustDbCon
         Id = Guid.NewGuid(),
         RequestId = requestId,
         UserId = userId,
-        ProductCode = context.Request.Query["productCode"],
+        ProductCode = context.Request.Query["productCode"].ToString(),
         RequestType = requestType,
         RequestDetails = details,
         Status = "REQUESTED",
@@ -407,41 +490,3 @@ app.MapPost("/connect/token", () => Results.Ok())
 app.MapGet("/health", () => "OK").WithName("GetHealth");
 
 app.Run();
-
-// Helper method to register the ORBIT INSTA service client
-static async Task RegisterOrbitInstaClient(IServiceProvider serviceProvider)
-{
-    var manager = serviceProvider.GetRequiredService<OpenIddict.Abstractions.IOpenIddictApplicationManager>();
-    var existingClient = await manager.FindByClientIdAsync("orbit-insta-service", CancellationToken.None);
-    
-    if (existingClient == null)
-    {
-        var newSecret = GenerateSecureSecret();
-        var descriptor = new OpenIddict.Abstractions.OpenIddictApplicationDescriptor
-        {
-            ClientId = "orbit-insta-service",
-            ClientSecret = newSecret,
-            DisplayName = "ORBIT INSTA Service",
-            Permissions =
-            {
-                OpenIddict.Abstractions.OpenIddictConstants.Permissions.Endpoints.Token,
-                OpenIddict.Abstractions.OpenIddictConstants.Permissions.GrantTypes.ClientCredentials,
-                OpenIddict.Abstractions.OpenIddictConstants.Permissions.Prefixes.Scope + "consents.read",
-                OpenIddict.Abstractions.OpenIddictConstants.Permissions.Prefixes.Scope + "consents.write",
-                OpenIddict.Abstractions.OpenIddictConstants.Permissions.Prefixes.Scope + "privacy.read",
-                OpenIddict.Abstractions.OpenIddictConstants.Permissions.Prefixes.Scope + "privacy.write"
-            }
-        };
-        
-        await manager.CreateAsync(descriptor, CancellationToken.None);
-        Console.WriteLine($"[DEV] ORBIT INSTA Client Secret: {newSecret}");
-    }
-}
-
-static string GenerateSecureSecret()
-{
-    using var rng = RandomNumberGenerator.Create();
-    var bytes = new byte[32];
-    rng.GetBytes(bytes);
-    return Convert.ToBase64String(bytes);
-}

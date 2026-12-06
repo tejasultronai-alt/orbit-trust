@@ -7,8 +7,8 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <ProjectReference Include="E:\Common Services\Orbit Trust\src\backend\src\Orbit.Trust.Domain\Orbit.Trust.Domain.csproj" />
-    <ProjectReference Include="E:\Common Services\Orbit Trust\src\backend\src\Orbit.Trust.Contracts\Orbit.Trust.Contracts.csproj" />
+    <ProjectReference Include="../../../backend/src/Orbit.Trust.Domain/Orbit.Trust.Domain.csproj" />
+    <ProjectReference Include="../../../backend/src/Orbit.Trust.Contracts/Orbit.Trust.Contracts.csproj" />
   </ItemGroup>
 
 </Project>
