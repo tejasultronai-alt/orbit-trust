@@ -204,11 +204,32 @@ jobs:
         with:
           subject-path: docker-sbom.spdx.json
 
+  check-npm-lock:
+    name: Check npm lockfile
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      package_lock_exists: ${{ steps.detect.outputs.exists }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Detect npm lockfile
+        id: detect
+        shell: bash
+        run: |
+          if [[ -f "src/sdks/typescript/package-lock.json" ]]; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+          fi
+
   npm-sbom:
     name: Generate npm SBOM
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    if: ${{ hashFiles('src/sdks/typescript/package-lock.json') != '' }}
+    needs: [dotnet-sbom, check-npm-lock]
+    if: ${{ needs.check-npm-lock.outputs.package_lock_exists == 'true' }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
