@@ -50,20 +50,22 @@ jobs:
         run: dotnet restore ${{ env.SOLUTION_PATH }}
 
       - name: Generate .NET SBOM (SPDX)
-        uses: anchore/sbom-action@v0
+        uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56
         with:
           format: spdx-json
           output-file: dotnet-sbom.spdx.json
           path: .
-          syft-version: ${{ env.SYFT_VERSION }}
+          syft-version: v${{ env.SYFT_VERSION }}
+          upload-release-assets: false
 
       - name: Generate .NET SBOM (CycloneDX)
-        uses: anchore/sbom-action@v0
+        uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56
         with:
           format: cyclonedx-json
           output-file: dotnet-sbom.cdx.json
           path: .
-          syft-version: ${{ env.SYFT_VERSION }}
+          syft-version: v${{ env.SYFT_VERSION }}
+          upload-release-assets: false
 
       - name: Install validation tools
         run: |
@@ -159,20 +161,22 @@ jobs:
           echo "$RUNNER_TEMP/spdx-validator/bin" >> "$GITHUB_PATH"
 
       - name: Generate Docker SBOM (SPDX)
-        uses: anchore/sbom-action@v0
+        uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56
         with:
           image: orbittrust/api:sbom-${{ github.sha }}
           format: spdx-json
           output-file: docker-sbom.spdx.json
-          syft-version: ${{ env.SYFT_VERSION }}
+          syft-version: v${{ env.SYFT_VERSION }}
+          upload-release-assets: false
 
       - name: Generate Docker SBOM (CycloneDX)
-        uses: anchore/sbom-action@v0
+        uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56
         with:
           image: orbittrust/api:sbom-${{ github.sha }}
           format: cyclonedx-json
           output-file: docker-sbom.cdx.json
-          syft-version: ${{ env.SYFT_VERSION }}
+          syft-version: v${{ env.SYFT_VERSION }}
+          upload-release-assets: false
 
       - name: Generate Docker SBOMs with checksum-verified Syft
         run: |
@@ -249,12 +253,13 @@ jobs:
           npm ci
 
       - name: Generate npm SBOM
-        uses: anchore/sbom-action@v0
+        uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56
         with:
           path: src/sdks/typescript
           format: spdx-json
           output-file: npm-sbom.spdx.json
-          syft-version: ${{ env.SYFT_VERSION }}
+          syft-version: v${{ env.SYFT_VERSION }}
+          upload-release-assets: false
 
       - name: Install validation tools
         run: |

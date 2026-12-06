@@ -60,20 +60,22 @@ jobs:
           cp bin/Release/net10.0/Orbit.Trust.Sdk.dll ../../../../artifacts/sdk/Orbit.Trust.Sdk.dll
 
       - name: Generate SBOM
-        uses: anchore/sbom-action@v0
+        uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56
         with:
           format: spdx-json
           output-file: sbom.spdx.json
           path: .
-          syft-version: ${{ env.SYFT_VERSION }}
+          syft-version: v${{ env.SYFT_VERSION }}
+          upload-release-assets: false
 
       - name: Generate CycloneDX SBOM
-        uses: anchore/sbom-action@v0
+        uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56
         with:
           format: cyclonedx-json
           output-file: sbom.cdx.json
           path: .
-          syft-version: ${{ env.SYFT_VERSION }}
+          syft-version: v${{ env.SYFT_VERSION }}
+          upload-release-assets: false
 
       - name: Attest API DLL provenance
         uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6
