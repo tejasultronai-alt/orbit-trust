@@ -4,14 +4,9 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: 'Release version to verify (e.g., v1.0.0)'
+        description: 'Git tag to verify and publish after all release gates pass (e.g., v1.0.1)'
         required: true
         type: string
-      skip-tests:
-        description: 'Skip tests (not recommended)'
-        required: false
-        type: boolean
-        default: false
 
 permissions:
   contents: read
@@ -23,6 +18,7 @@ env:
   DOTNET_VERSION: '10.0.x'
   SOLUTION_PATH: src/Orbit.Trust.sln/Orbit.Trust.slnx
   RELEASE_VERSION: ${{ inputs.version }}
+  ALLOWED_NUGET_LICENSES: 'MIT;Apache-2.0;PostgreSQL;BSD-3-Clause'
   SYFT_VERSION: '1.57.2'
   SYFT_SHA256: 'ad92bd3ec1b94a3df01d4d0aec199afa9c42b72e86da436ff5f837914d32706b'
   CYCLONEDX_VERSION: '0.33.1'
@@ -115,7 +111,6 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     needs: preflight-checks
-    if: ${{ github.event.inputs.skip-tests != 'true' }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -232,11 +227,67 @@ jobs:
             echo "Alternative: Microsoft.Extensions.Http.Resilience >= 0.0.0"
           fi
 
-      - name: License compliance check
+  license-verification:
+    name: License Verification (Required)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    needs: preflight-checks
+    steps:
+      - name: Checkout release source
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          ref: ${{ env.RELEASE_VERSION }}
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: ${{ env.DOTNET_VERSION }}
+
+      - name: Restore release dependencies
+        run: dotnet restore ${{ env.SOLUTION_PATH }}
+
+      - name: Install pinned NuGet license checker
+        run: dotnet tool install --global nuget-license --version 4.0.19
+
+      - name: Enforce approved licenses for all direct and transitive packages
+        shell: bash
         run: |
-          dotnet tool install --global nuget-license --version 4.0.19
-          nuget-license -i "${{ env.SOLUTION_PATH }}" -t -a "MIT;Apache-2.0;PostgreSQL;BSD-3-Clause" -o JsonPretty -fo licenses.json
-          echo "✅ All direct and transitive dependency licenses are in the approved allow-list"
+          set -euo pipefail
+          set +e
+          nuget-license \
+            -i "${{ env.SOLUTION_PATH }}" \
+            --include-transitive \
+            --allowed-license-types "$ALLOWED_NUGET_LICENSES" \
+            --output JsonPretty \
+            --file-output licenses.json
+          license_exit_code=$?
+          set -e
+
+          if [[ "$license_exit_code" -ne 0 ]]; then
+            echo "::error::NuGet license validation failed (exit code: $license_exit_code). Release is blocked."
+            if [[ -f licenses.json ]]; then cat licenses.json; fi
+            exit "$license_exit_code"
+          fi
+
+          if ! jq -e 'type == "array" and length > 0 and all(.[]; ((.ValidationErrors // []) | length) == 0 and (.License != null and .License != ""))' licenses.json >/dev/null; then
+            echo "::error::License report contains missing or unapproved license metadata. Release is blocked."
+            cat licenses.json
+            exit 1
+          fi
+
+          package_count=$(jq 'length' licenses.json)
+          echo "? Verified $package_count direct and transitive NuGet package license records."
+          echo "No missing or unapproved license records were found."
+
+      - name: Upload license verification report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-license-report
+          path: licenses.json
+          if-no-files-found: warn
+          retention-days: 30
 
   docker-verification:
     name: Docker Verification
@@ -345,10 +396,20 @@ jobs:
           jq -r '.packages[] | "\(.name) \(.versionInfo) \(.licenseConcluded)"' sbom.spdx.json | head -20
           echo "✅ SBOM generated and validated"
 
+      - name: Upload release SBOM assets
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-sbom-assets
+          path: |
+            sbom.spdx.json
+            sbom.cdx.json
+          if-no-files-found: error
+          retention-days: 30
+
   release-summary:
     name: Release Verification Summary
     runs-on: ubuntu-latest
-    needs: [preflight-checks, build-verification, test-verification, security-verification, docker-verification, sbom-verification]
+    needs: [preflight-checks, build-verification, test-verification, security-verification, license-verification, docker-verification, sbom-verification]
     if: always()
     steps:
       - name: Generate release verification summary
@@ -364,7 +425,105 @@ jobs:
           echo "| Build Verification | ${{ needs.build-verification.result }} |" >> $GITHUB_STEP_SUMMARY
           echo "| Test Verification | ${{ needs.test-verification.result }} |" >> $GITHUB_STEP_SUMMARY
           echo "| Security Verification | ${{ needs.security-verification.result }} |" >> $GITHUB_STEP_SUMMARY
+          echo "| License Verification (Required) | ${{ needs.license-verification.result }} |" >> $GITHUB_STEP_SUMMARY
           echo "| Docker Verification | ${{ needs.docker-verification.result }} |" >> $GITHUB_STEP_SUMMARY
           echo "| SBOM Verification | ${{ needs.sbom-verification.result }} |" >> $GITHUB_STEP_SUMMARY
           echo "" >> $GITHUB_STEP_SUMMARY
-          echo "**Overall:** ${{ needs.preflight-checks.result == 'success' && needs.build-verification.result == 'success' && (needs.test-verification.result == 'success' || github.event.inputs.skip-tests == 'true') && needs.security-verification.result == 'success' && needs.docker-verification.result == 'success' && needs.sbom-verification.result == 'success' && 'PASS' || 'FAIL' }}" >> $GITHUB_STEP_SUMMARY
+          echo "**Overall:** ${{ needs.preflight-checks.result == 'success' && needs.build-verification.result == 'success' && needs.test-verification.result == 'success' && needs.security-verification.result == 'success' && needs.license-verification.result == 'success' && needs.docker-verification.result == 'success' && needs.sbom-verification.result == 'success' && 'PASS' || 'FAIL' }}" >> $GITHUB_STEP_SUMMARY
+
+      - name: Fail the workflow when any release gate fails
+        env:
+          PREFLIGHT_RESULT: ${{ needs.preflight-checks.result }}
+          BUILD_RESULT: ${{ needs.build-verification.result }}
+          TEST_RESULT: ${{ needs.test-verification.result }}
+          SECURITY_RESULT: ${{ needs.security-verification.result }}
+          LICENSE_RESULT: ${{ needs.license-verification.result }}
+          DOCKER_RESULT: ${{ needs.docker-verification.result }}
+          SBOM_RESULT: ${{ needs.sbom-verification.result }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          for gate in PREFLIGHT BUILD TEST SECURITY LICENSE DOCKER SBOM; do
+            result_var="${gate}_RESULT"
+            result="${!result_var}"
+            echo "${gate}: ${result}"
+            if [[ "$result" != "success" ]]; then
+              echo "::error::Required ${gate} release gate did not succeed. Release publication is blocked."
+              exit 1
+            fi
+          done
+
+  publish-release:
+    name: Publish GitHub Release (After Required Gates)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    needs:
+      - preflight-checks
+      - build-verification
+      - test-verification
+      - security-verification
+      - license-verification
+      - docker-verification
+      - sbom-verification
+      - release-summary
+    if: >-
+      success() &&
+      needs.preflight-checks.result == 'success' &&
+      needs.build-verification.result == 'success' &&
+      needs.test-verification.result == 'success' &&
+      needs.security-verification.result == 'success' &&
+      needs.license-verification.result == 'success' &&
+      needs.docker-verification.result == 'success' &&
+      needs.sbom-verification.result == 'success' &&
+      needs.release-summary.result == 'success'
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - name: Checkout verified release tag
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          ref: ${{ env.RELEASE_VERSION }}
+
+      - name: Download verified SBOM reports
+        uses: actions/download-artifact@v4
+        with:
+          name: release-sbom-assets
+          path: release-assets
+
+      - name: Download license verification report
+        uses: actions/download-artifact@v4
+        with:
+          name: release-license-report
+          path: release-assets/license-report
+
+      - name: Prepare auditable release assets
+        shell: bash
+        run: |
+          set -euo pipefail
+          mv release-assets/sbom.spdx.json "release-assets/ORBIT-TRUST-${RELEASE_VERSION}-SBOM-SPDX.json"
+          mv release-assets/sbom.cdx.json "release-assets/ORBIT-TRUST-${RELEASE_VERSION}-SBOM-CycloneDX.json"
+          mv release-assets/license-report/licenses.json "release-assets/ORBIT-TRUST-${RELEASE_VERSION}-LICENSES.json"
+          rmdir release-assets/license-report
+          (cd release-assets && sha256sum ORBIT-TRUST-*.json > "ORBIT-TRUST-${RELEASE_VERSION}-SHA256SUMS.txt")
+          ls -lah release-assets
+
+      - name: Publish release after all verification gates pass
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if gh release view "$RELEASE_VERSION" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "::error::A GitHub Release already exists for $RELEASE_VERSION. Refusing to overwrite it."
+            exit 1
+          fi
+          gh release create "$RELEASE_VERSION" \
+            --repo "$GITHUB_REPOSITORY" \
+            --verify-tag \
+            --title "ORBIT TRUST $RELEASE_VERSION" \
+            --generate-notes \
+            release-assets/ORBIT-TRUST-*.json \
+            release-assets/ORBIT-TRUST-*.txt
+          gh release view "$RELEASE_VERSION" --repo "$GITHUB_REPOSITORY" --json url,tagName,isDraft,isPrerelease,publishedAt,assets
